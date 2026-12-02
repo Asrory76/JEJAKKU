@@ -4,7 +4,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../models/vehicle_model.dart';
 
 class HomeQuickMenu extends StatelessWidget {
-  final Vehicle? vehicle;
+  final VehicleModel? vehicle;
   final VoidCallback onTrack;
 
   const HomeQuickMenu({
@@ -231,7 +231,7 @@ class HomeQuickMenu extends StatelessWidget {
           const SizedBox(height: 10),
           _buildInfoRow(
             'Lokasi Terakhir',
-            vehicle?.lastPosition?['address'] ?? 'Yogyakarta',
+            (vehicle?.lastPosition?['address'] as String?) ?? 'Yogyakarta',
           ),
           const SizedBox(height: 14),
           Container(

@@ -6,7 +6,7 @@ import '../../models/vehicle_model.dart';
 import '../../services/api_service.dart';
 
 class TrackingPage extends StatefulWidget {
-  final Vehicle vehicle;
+  final VehicleModel vehicle;
 
   const TrackingPage({super.key, required this.vehicle});
 

@@ -123,25 +123,26 @@ class _RegisterPageState extends State<RegisterPage> {
               children: [
                 const SizedBox(height: 10),
 
-                // LOGO
+                // LOGO JEJAKKU
                 Container(
                   width: 90,
                   height: 90,
                   decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppColors.primary,
+                    borderRadius: BorderRadius.circular(22),
                     boxShadow: [
                       BoxShadow(
-                        color: AppColors.primary.withValues(alpha: 0.25),
+                        color: AppColors.primary.withValues(alpha: 0.28),
                         blurRadius: 20,
                         offset: const Offset(0, 8),
                       ),
                     ],
                   ),
-                  child: const Icon(
-                    Icons.two_wheeler_rounded,
-                    size: 46,
-                    color: Colors.white,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(22),
+                    child: Image.asset(
+                      'assets/images/logo.png',
+                      fit: BoxFit.cover,
+                    ),
                   ),
                 ),
 

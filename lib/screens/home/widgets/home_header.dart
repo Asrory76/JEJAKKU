@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/constants/app_colors.dart';
 import '../../../services/api_service.dart';
 
@@ -98,18 +99,28 @@ class HomeHeader extends StatelessWidget {
               const Divider(height: 1),
               const SizedBox(height: 14),
               _buildNotificationItem(
-                icon: Icons.cloud_done_rounded,
+                icon: ApiService.useLocalDatabase
+                    ? Icons.phone_android_rounded
+                    : Icons.cloud_done_rounded,
                 iconColor: AppColors.success,
-                title: 'Backend API Tersambung',
-                description: 'Aplikasi terhubung ke server: ${ApiService.baseUrl}',
+                title: ApiService.useLocalDatabase
+                    ? 'Database Lokal HP Aktif'
+                    : 'Backend API Tersambung',
+                description: ApiService.useLocalDatabase
+                    ? 'Mode mandiri di HP (Offline Prototype Siap Presentasi)'
+                    : 'Aplikasi terhubung ke server: ${ApiService.baseUrl}',
                 time: 'Aktif',
               ),
               const SizedBox(height: 12),
               _buildNotificationItem(
                 icon: Icons.storage_rounded,
                 iconColor: AppColors.primary,
-                title: 'Basis Data SQLite Siap',
-                description: 'Data armada dan riwayat koordinat terkelola di database server.',
+                title: ApiService.useLocalDatabase
+                    ? 'Penyimpanan In-App Siap'
+                    : 'Basis Data SQLite Siap',
+                description: ApiService.useLocalDatabase
+                    ? 'Data armada dan riwayat GPS tersimpan langsung di HP.'
+                    : 'Data armada dan riwayat koordinat terkelola di database server.',
                 time: 'Aktif',
               ),
               const SizedBox(height: 12),
@@ -117,7 +128,8 @@ class HomeHeader extends StatelessWidget {
                 icon: Icons.account_circle_rounded,
                 iconColor: const Color(0xFF0077B6),
                 title: 'Sesi Pengguna',
-                description: 'Masuk sebagai: ${ApiService.currentUser?['name'] ?? ApiService.currentUser?['username'] ?? 'Pengguna'}',
+                description:
+                    'Masuk sebagai: ${ApiService.currentUser?['name'] ?? ApiService.currentUser?['username'] ?? 'Pengguna'}',
                 time: 'Sesi Aktif',
               ),
               const SizedBox(height: 20),
@@ -211,20 +223,17 @@ class HomeHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final user = ApiService.currentUser;
-    final String initial = (user?['name'] != null && user!['name'].toString().isNotEmpty)
+    final String initial =
+        (user?['name'] != null && user!['name'].toString().isNotEmpty)
         ? user['name'].toString().substring(0, 1).toUpperCase()
         : (user?['username'] != null && user!['username'].toString().isNotEmpty)
-            ? user['username'].toString().substring(0, 1).toUpperCase()
-            : 'U';
+        ? user['username'].toString().substring(0, 1).toUpperCase()
+        : 'U';
 
     return Container(
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [
-            Color(0xFF05445E),
-            AppColors.primary,
-            Color(0xFF189AB4),
-          ],
+          colors: [Color(0xFF05445E), AppColors.primary, Color(0xFF189AB4)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -244,24 +253,23 @@ class HomeHeader extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
         child: Row(
           children: [
-            // App Icon
+            // App Logo
             Container(
               width: 48,
               height: 48,
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.16),
-                borderRadius: BorderRadius.circular(15),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.35),
-                  width: 1.2,
-                ),
+                borderRadius: BorderRadius.circular(14),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.18),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
               ),
-              child: const Center(
-                child: Icon(
-                  Icons.fmd_good_rounded,
-                  color: Colors.white,
-                  size: 26,
-                ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: Image.asset('assets/images/logo.png', fit: BoxFit.cover),
               ),
             ),
 
@@ -313,106 +321,106 @@ class HomeHeader extends StatelessWidget {
               ),
             ),
 
-                // Action Buttons: Sync, Notifications, Profile Avatar
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // Sync Button
-                    _buildGlassIconButton(
-                      icon: isLoading
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(
-                                color: Colors.white,
-                                strokeWidth: 2,
-                              ),
-                            )
-                          : const Icon(
-                              Icons.sync_rounded,
-                              color: Colors.white,
-                              size: 20,
-                            ),
-                      tooltip: 'Sinkronisasi Server',
-                      onTap: isLoading ? null : onRefresh,
-                    ),
-
-                    const SizedBox(width: 8),
-
-                    // Notification Button with alert dot
-                    Stack(
-                      children: [
-                        _buildGlassIconButton(
-                          icon: const Icon(
-                            Icons.notifications_none_rounded,
+            // Action Buttons: Sync, Notifications, Profile Avatar
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Sync Button
+                _buildGlassIconButton(
+                  icon: isLoading
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
                             color: Colors.white,
-                            size: 20,
+                            strokeWidth: 2,
                           ),
-                          tooltip: 'Pemberitahuan Sistem',
-                          onTap: () => _showNotificationSheet(context),
-                        ),
-                        Positioned(
-                          right: 4,
-                          top: 4,
-                          child: Container(
-                            width: 8,
-                            height: 8,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFFB703),
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: AppColors.primary,
-                                width: 1.5,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(width: 8),
-
-                    // User Profile Avatar Button
-                    InkWell(
-                      onTap: onProfileTap,
-                      borderRadius: BorderRadius.circular(22),
-                      child: Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
+                        )
+                      : const Icon(
+                          Icons.sync_rounded,
                           color: Colors.white,
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.8),
-                            width: 1.5,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.12),
-                              blurRadius: 6,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
+                          size: 20,
                         ),
-                        child: Center(
-                          child: Text(
-                            initial,
-                            style: const TextStyle(
-                              color: AppColors.primary,
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                            ),
+                  tooltip: 'Sinkronisasi Server',
+                  onTap: isLoading ? null : onRefresh,
+                ),
+
+                const SizedBox(width: 8),
+
+                // Notification Button with alert dot
+                Stack(
+                  children: [
+                    _buildGlassIconButton(
+                      icon: const Icon(
+                        Icons.notifications_none_rounded,
+                        color: Colors.white,
+                        size: 20,
+                      ),
+                      tooltip: 'Pemberitahuan Sistem',
+                      onTap: () => _showNotificationSheet(context),
+                    ),
+                    Positioned(
+                      right: 4,
+                      top: 4,
+                      child: Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFB703),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: AppColors.primary,
+                            width: 1.5,
                           ),
                         ),
                       ),
                     ),
                   ],
                 ),
+
+                const SizedBox(width: 8),
+
+                // User Profile Avatar Button
+                InkWell(
+                  onTap: onProfileTap,
+                  borderRadius: BorderRadius.circular(22),
+                  child: Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white,
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.8),
+                        width: 1.5,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.12),
+                          blurRadius: 6,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Center(
+                      child: Text(
+                        initial,
+                        style: const TextStyle(
+                          color: AppColors.primary,
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               ],
             ),
-          ),
-        );
-      }
+          ],
+        ),
+      ),
+    );
+  }
 
   Widget _buildGlassIconButton({
     required Widget icon,

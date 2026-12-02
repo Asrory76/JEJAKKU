@@ -21,7 +21,7 @@ class _HomePageState extends State<HomePage> {
   int _selectedIndex = 0;
   bool _isLoading = false;
 
-  final List<Vehicle> _vehicles = [];
+  final List<VehicleModel> _vehicles = [];
 
   @override
   void initState() {
@@ -48,7 +48,7 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  Future<void> _addVehicle(Vehicle vehicle) async {
+  Future<void> _addVehicle(VehicleModel vehicle) async {
     try {
       final newVehicle = await ApiService.addVehicle(
         name: vehicle.name,
@@ -138,7 +138,7 @@ class _HomePageState extends State<HomePage> {
                   return;
                 }
 
-                final Vehicle newVehicle = Vehicle(
+                final VehicleModel newVehicle = VehicleModel(
                   name: nameController.text.trim(),
                   plate: plateController.text.trim().toUpperCase(),
                   isMotor: true,
@@ -159,7 +159,7 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  void _openTracking(Vehicle vehicle) {
+  void _openTracking(VehicleModel vehicle) {
     Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => TrackingPage(vehicle: vehicle)),

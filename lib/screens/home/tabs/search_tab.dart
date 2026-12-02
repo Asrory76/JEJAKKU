@@ -3,8 +3,8 @@ import '../../../core/constants/app_colors.dart';
 import '../../../models/vehicle_model.dart';
 
 class SearchContent extends StatefulWidget {
-  final List<Vehicle> vehicles;
-  final ValueChanged<Vehicle> onVehicleTap;
+  final List<VehicleModel> vehicles;
+  final ValueChanged<VehicleModel> onVehicleTap;
 
   const SearchContent({
     super.key,
@@ -27,8 +27,8 @@ class _SearchContentState extends State<SearchContent> {
     super.dispose();
   }
 
-  List<Vehicle> get _filteredVehicles {
-    List<Vehicle> list = widget.vehicles;
+  List<VehicleModel> get _filteredVehicles {
+    List<VehicleModel> list = widget.vehicles;
 
     if (_selectedFilter == 'Motor') {
       list = list.where((v) => v.isMotor).toList();
@@ -185,34 +185,11 @@ class _SearchContentState extends State<SearchContent> {
                 plate: vehicle.plate,
                 status: 'Terhubung',
                 statusColor: Colors.green,
+                battery: vehicle.batteryLevel,
                 onTap: () => widget.onVehicleTap(vehicle),
               ),
             ),
           ),
-
-          const SizedBox(height: 25),
-
-          if (widget.vehicles.isNotEmpty) ...[
-            const SizedBox(height: 25),
-            const Text(
-              'Armada Terpantau',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
-              ),
-            ),
-            const SizedBox(height: 12),
-            ...widget.vehicles.map(
-              (v) => _recentSearch(
-                icon: v.isMotor
-                    ? Icons.two_wheeler_outlined
-                    : Icons.directions_car_outlined,
-                title: v.name,
-                subtitle: v.plate,
-              ),
-            ),
-          ],
 
           const SizedBox(height: 25),
 
@@ -315,6 +292,7 @@ class _SearchContentState extends State<SearchContent> {
     required String plate,
     required String status,
     required Color statusColor,
+    int? battery,
     required VoidCallback onTap,
   }) {
     return InkWell(
@@ -365,6 +343,23 @@ class _SearchContentState extends State<SearchContent> {
                         status,
                         style: TextStyle(fontSize: 11, color: statusColor),
                       ),
+                      if (battery != null) ...[
+                        const SizedBox(width: 10),
+                        const Icon(
+                          Icons.battery_charging_full_rounded,
+                          size: 13,
+                          color: Color(0xFF2ECC71),
+                        ),
+                        const SizedBox(width: 2),
+                        Text(
+                          '$battery%',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: AppColors.textSecondary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ],
@@ -373,48 +368,6 @@ class _SearchContentState extends State<SearchContent> {
             const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _recentSearch({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-  }) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, color: AppColors.textMuted, size: 22),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 14,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  subtitle,
-                  style: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
-                ),
-              ],
-            ),
-          ),
-          const Icon(Icons.north_west_rounded, size: 18, color: AppColors.textMuted),
-        ],
       ),
     );
   }

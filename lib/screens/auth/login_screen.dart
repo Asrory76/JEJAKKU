@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/constants/app_colors.dart';
 import '../../services/api_service.dart';
 import '../home/home_screen.dart';
@@ -12,11 +13,13 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
-  final TextEditingController usernameController =
-      TextEditingController(text: 'aryacahyo');
+  final TextEditingController usernameController = TextEditingController(
+    text: 'aryacahyo',
+  );
 
-  final TextEditingController passwordController =
-      TextEditingController(text: 'password123');
+  final TextEditingController passwordController = TextEditingController(
+    text: 'password123',
+  );
 
   bool showPassword = false;
   bool isLoading = false;
@@ -58,9 +61,7 @@ class _LoginPageState extends State<LoginPage> {
 
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(
-            builder: (context) => const HomePage(),
-          ),
+          MaterialPageRoute(builder: (context) => const HomePage()),
         );
       }
     } catch (e) {
@@ -80,71 +81,224 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   void _showServerConfigDialog() {
-    final TextEditingController urlController =
-        TextEditingController(text: ApiService.baseUrl);
+    final TextEditingController urlController = TextEditingController(
+      text: ApiService.baseUrl,
+    );
+    bool isLocal = ApiService.useLocalDatabase;
 
     showDialog(
       context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text('Pengaturan Server API'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Ubah URL backend jika Anda menguji di emulator atau HP fisik:',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
               ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: urlController,
-                decoration: InputDecoration(
-                  labelText: 'Base URL Backend',
-                  hintText: 'http://10.0.2.2:3000',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
+              title: const Row(
+                children: [
+                  Icon(Icons.storage_rounded, color: AppColors.primary),
+                  SizedBox(width: 8),
+                  Text('Sumber Database & API', style: TextStyle(fontSize: 18)),
+                ],
+              ),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // TOGGLE LOCAL DATABASE
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: isLocal
+                            ? AppColors.primary.withValues(alpha: 0.08)
+                            : Colors.grey.shade100,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: isLocal
+                              ? AppColors.primary
+                              : Colors.grey.shade300,
+                          width: 1.5,
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Expanded(
+                                child: Text(
+                                  'Mode Database HP (Offline)',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ),
+                              Switch(
+                                value: isLocal,
+                                activeThumbColor: AppColors.primary,
+                                onChanged: (val) {
+                                  setDialogState(() => isLocal = val);
+                                },
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            isLocal
+                                ? '✨ Database tersimpan langsung di dalam HP. 100% mandiri tanpa laptop, sangat aman untuk demo & presentasi dosen.'
+                                : '⚠️ Menggunakan backend server eksternal (memerlukan laptop menyala).',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: isLocal
+                                  ? AppColors.primary
+                                  : AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    if (!isLocal) ...[
+                      const SizedBox(height: 16),
+                      const Text(
+                        'URL Backend Eksternal:',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: urlController,
+                        decoration: InputDecoration(
+                          labelText: 'Base URL Backend',
+                          hintText: 'http://localhost:3000',
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'Pilihan Cepat (Preset):',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      _buildPresetTile(
+                        title: '🔌 HP Fisik via USB (adb reverse)',
+                        subtitle: 'http://localhost:3000 (Pastikan adb reverse aktif)',
+                        url: 'http://localhost:3000',
+                        onSelect: (val) {
+                          setDialogState(() => urlController.text = val);
+                        },
+                      ),
+                      const SizedBox(height: 4),
+                      _buildPresetTile(
+                        title: '📶 HP Fisik via Wi-Fi Laptop',
+                        subtitle: 'http://192.168.100.162:3000 (Satu jaringan Wi-Fi)',
+                        url: 'http://192.168.100.162:3000',
+                        onSelect: (val) {
+                          setDialogState(() => urlController.text = val);
+                        },
+                      ),
+                      const SizedBox(height: 4),
+                      _buildPresetTile(
+                        title: '📱 Android Emulator (AVD)',
+                        subtitle: 'http://10.0.2.2:3000 (Hanya untuk emulator PC)',
+                        url: 'http://10.0.2.2:3000',
+                        onSelect: (val) {
+                          setDialogState(() => urlController.text = val);
+                        },
+                      ),
+                    ],
+                  ],
                 ),
               ),
-              const SizedBox(height: 8),
-              const Text(
-                '• Web/Desktop: http://localhost:3000\n• Android Emulator: http://10.0.2.2:3000\n• HP Fisik: http://<IP_KOMPUTER>:3000',
-                style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Batal'),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
-              ),
-              onPressed: () {
-                final newUrl = urlController.text.trim();
-                if (newUrl.isNotEmpty) {
-                  setState(() {
-                    ApiService.baseUrl = newUrl;
-                  });
-                  Navigator.pop(context);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('URL backend diubah ke: $newUrl')),
-                  );
-                }
-              },
-              child: const Text('Simpan'),
-            ),
-          ],
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Batal'),
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: () {
+                    final newUrl = urlController.text.trim();
+                    setState(() {
+                      ApiService.useLocalDatabase = isLocal;
+                      if (newUrl.isNotEmpty) {
+                        ApiService.baseUrl = newUrl;
+                      }
+                    });
+                    Navigator.pop(context);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          isLocal
+                              ? 'Mode Database Lokal HP Aktif (Siap Presentasi)'
+                              : 'URL backend diubah ke: $newUrl',
+                        ),
+                        backgroundColor: AppColors.primary,
+                      ),
+                    );
+                  },
+                  child: const Text('Simpan'),
+                ),
+              ],
+            );
+          },
         );
       },
     );
   }
 
-
+  Widget _buildPresetTile({
+    required String title,
+    required String subtitle,
+    required String url,
+    required ValueChanged<String> onSelect,
+  }) {
+    return InkWell(
+      onTap: () => onSelect(url),
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          border: Border.all(color: Colors.grey.shade300),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              subtitle,
+              style: const TextStyle(fontSize: 10, color: AppColors.textSecondary),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -168,25 +322,26 @@ class _LoginPageState extends State<LoginPage> {
             children: [
               const SizedBox(height: 10),
 
-              // LOGO MOTOR
+              // LOGO JEJAKKU
               Container(
-                width: 130,
-                height: 130,
+                width: 120,
+                height: 120,
                 decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.primary,
+                  borderRadius: BorderRadius.circular(28),
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.primary.withValues(alpha: 0.25),
+                      color: AppColors.primary.withValues(alpha: 0.3),
                       blurRadius: 25,
-                      offset: const Offset(0, 12),
+                      offset: const Offset(0, 10),
                     ),
                   ],
                 ),
-                child: const Icon(
-                  Icons.two_wheeler_rounded,
-                  size: 65,
-                  color: Colors.white,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(28),
+                  child: Image.asset(
+                    'assets/images/logo.png',
+                    fit: BoxFit.cover,
+                  ),
                 ),
               ),
 
@@ -243,7 +398,10 @@ class _LoginPageState extends State<LoginPage> {
 
                     const Text(
                       'Masuk untuk memantau armada Anda',
-                      style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textSecondary,
+                      ),
                     ),
 
                     const SizedBox(height: 20),
@@ -442,11 +600,6 @@ class _LoginPageState extends State<LoginPage> {
               ),
 
               const SizedBox(height: 24),
-
-              Text(
-                'Tersambung ke: ${ApiService.baseUrl}',
-                style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
-              ),
 
               const SizedBox(height: 6),
 

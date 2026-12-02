@@ -5,9 +5,9 @@ import '../../../services/api_service.dart';
 import '../../auth/login_screen.dart';
 import '../../tracking/tracking_screen.dart';
 
-class AccountContent extends StatelessWidget {
-  final List<Vehicle> vehicles;
-  final ValueChanged<Vehicle> onAddVehicle;
+class AccountContent extends StatefulWidget {
+  final List<VehicleModel> vehicles;
+  final ValueChanged<VehicleModel> onAddVehicle;
 
   const AccountContent({
     super.key,
@@ -16,66 +16,143 @@ class AccountContent extends StatelessWidget {
   });
 
   @override
+  State<AccountContent> createState() => _AccountContentState();
+}
+
+class _AccountContentState extends State<AccountContent> {
+  @override
   Widget build(BuildContext context) {
-    final String displayName = ApiService.currentUser?['name'] ??
-        ApiService.currentUser?['username'] ??
+    final user = ApiService.currentUser;
+    final String displayName = (user?['name'] as String?) ??
+        (user?['username'] as String?) ??
         'Pengguna JEJAKKU';
     final String displayEmail =
-        ApiService.currentUser?['email'] ?? 'Akun GPS Tracker Aktif';
+        (user?['email'] as String?) ?? 'Akun GPS Tracker Aktif';
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // PROFILE CARD
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: Colors.white,
+          // PROFILE CARD (INTERAKTIF DENGAN FITUR EDIT PROFIL)
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: () => _showEditProfileSheet(context),
               borderRadius: BorderRadius.circular(18),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 65,
-                  height: 65,
-                  decoration: const BoxDecoration(
-                    color: AppColors.primaryLight,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.person_rounded,
-                    color: AppColors.primary,
-                    size: 38,
-                  ),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.03),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
                 ),
-
-                const SizedBox(width: 15),
-
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        displayName,
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
+                child: Row(
+                  children: [
+                    Stack(
+                      children: [
+                        Container(
+                          width: 65,
+                          height: 65,
+                          decoration: const BoxDecoration(
+                            color: AppColors.primaryLight,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Center(
+                            child: Text(
+                              displayName.isNotEmpty ? displayName[0].toUpperCase() : 'U',
+                              style: const TextStyle(
+                                color: AppColors.primary,
+                                fontSize: 26,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 5),
-                      Text(
-                        displayEmail,
-                        style: const TextStyle(color: Colors.grey, fontSize: 13),
-                      ),
-                    ],
-                  ),
-                ),
+                        Positioned(
+                          right: 0,
+                          bottom: 0,
+                          child: Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: const BoxDecoration(
+                              color: AppColors.primary,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.edit_rounded,
+                              color: Colors.white,
+                              size: 12,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
 
-                const Icon(Icons.edit_outlined, color: AppColors.primary),
-              ],
+                    const SizedBox(width: 15),
+
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  displayName,
+                                  style: const TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.textPrimary,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.primaryLight,
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: const Text(
+                                  'Edit',
+                                  style: TextStyle(
+                                    color: AppColors.primary,
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 5),
+                          Text(
+                            displayEmail,
+                            style: const TextStyle(color: Colors.grey, fontSize: 13),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    IconButton(
+                      icon: const Icon(Icons.edit_outlined, color: AppColors.primary),
+                      tooltip: 'Edit Profil',
+                      onPressed: () => _showEditProfileSheet(context),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
 
@@ -102,7 +179,7 @@ class AccountContent extends StatelessWidget {
             ),
             child: Column(
               children: [
-                if (vehicles.isEmpty)
+                if (widget.vehicles.isEmpty)
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 18),
                     child: Column(
@@ -125,12 +202,12 @@ class AccountContent extends StatelessWidget {
                     ),
                   )
                 else
-                  ...vehicles.asMap().entries.map((entry) {
-                    final Vehicle vehicle = entry.value;
+                  ...widget.vehicles.asMap().entries.map((entry) {
+                    final VehicleModel vehicle = entry.value;
 
                   return Padding(
                     padding: EdgeInsets.only(
-                      bottom: entry.key == vehicles.length - 1 ? 0 : 12,
+                      bottom: entry.key == widget.vehicles.length - 1 ? 0 : 12,
                     ),
                     child: InkWell(
                       onTap: () {
@@ -266,6 +343,13 @@ class AccountContent extends StatelessWidget {
             child: Column(
               children: [
                 _accountMenu(
+                  icon: Icons.person_outline_rounded,
+                  title: 'Edit Profil',
+                  subtitle: 'Ubah nama lengkap, email, dan telepon',
+                  onTap: () => _showEditProfileSheet(context),
+                ),
+                const Divider(height: 1, indent: 70),
+                _accountMenu(
                   icon: Icons.notifications_none_rounded,
                   title: 'Notifikasi',
                   subtitle: 'Atur peringatan dan status armada',
@@ -295,10 +379,14 @@ class AccountContent extends StatelessWidget {
                       context: context,
                       applicationName: 'JEJAKKU GPS Tracker',
                       applicationVersion: '1.0.0',
-                      applicationIcon: const Icon(
-                        Icons.two_wheeler_rounded,
-                        color: AppColors.primary,
-                        size: 40,
+                      applicationIcon: ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: Image.asset(
+                          'assets/images/logo.png',
+                          width: 44,
+                          height: 44,
+                          fit: BoxFit.cover,
+                        ),
                       ),
                       children: const [
                         Text(
@@ -497,14 +585,14 @@ class AccountContent extends StatelessWidget {
                   return;
                 }
 
-                final Vehicle newVehicle = Vehicle(
+                final VehicleModel newVehicle = VehicleModel(
                   name: nameController.text.trim(),
                   plate: plateController.text.trim(),
                   isMotor: true,
                 );
 
                 Navigator.pop(context);
-                onAddVehicle(newVehicle);
+                widget.onAddVehicle(newVehicle);
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
@@ -678,6 +766,375 @@ class AccountContent extends StatelessWidget {
               ),
             ],
           ),
+        );
+      },
+    );
+  }
+
+  void _showEditProfileSheet(BuildContext context) {
+    final user = ApiService.currentUser;
+    final currentName = (user?['name'] as String?) ??
+        (user?['username'] as String?) ??
+        '';
+    final currentEmail = (user?['email'] as String?) ?? '';
+    final currentPhone = (user?['phone'] as String?) ?? '';
+    final username = (user?['username'] as String?) ?? '';
+
+    final nameController = TextEditingController(text: currentName);
+    final emailController = TextEditingController(text: currentEmail);
+    final phoneController = TextEditingController(text: currentPhone);
+    bool isSaving = false;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(context).viewInsets.bottom,
+              ),
+              child: Container(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(context).size.height * 0.88,
+                ),
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                ),
+                padding: const EdgeInsets.fromLTRB(22, 12, 22, 22),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 44,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade300,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+
+                    // Header
+                    Row(
+                      children: [
+                        Container(
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            color: AppColors.primaryLight,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: const Icon(
+                            Icons.manage_accounts_rounded,
+                            color: AppColors.primary,
+                            size: 28,
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        const Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Edit Profil Pengguna',
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                              Text(
+                                'Perbarui identitas profil akun Anda',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.close_rounded, color: AppColors.textMuted),
+                          onPressed: () => Navigator.pop(ctx),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 16),
+                    const Divider(height: 1),
+                    const SizedBox(height: 16),
+
+                    Flexible(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (username.isNotEmpty) ...[
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFF4F7F8),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(color: Colors.grey.shade200),
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.alternate_email_rounded,
+                                      size: 18,
+                                      color: AppColors.primary,
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Text(
+                                      'Username: $username',
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.textPrimary,
+                                      ),
+                                    ),
+                                    const Spacer(),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: Colors.grey.shade200,
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: const Text(
+                                        'Permanen',
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          color: AppColors.textSecondary,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                            ],
+
+                            // Nama Lengkap
+                            const Text(
+                              'Nama Lengkap',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            TextField(
+                              controller: nameController,
+                              decoration: InputDecoration(
+                                hintText: 'Masukkan nama lengkap',
+                                prefixIcon: const Icon(
+                                  Icons.badge_outlined,
+                                  color: AppColors.primary,
+                                ),
+                                filled: true,
+                                fillColor: const Color(0xFFF8FAFB),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: BorderSide(color: Colors.grey.shade300),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: BorderSide(color: Colors.grey.shade300),
+                                ),
+                              ),
+                            ),
+
+                            const SizedBox(height: 14),
+
+                            // Email
+                            const Text(
+                              'Alamat Email',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            TextField(
+                              controller: emailController,
+                              keyboardType: TextInputType.emailAddress,
+                              decoration: InputDecoration(
+                                hintText: 'nama@email.com',
+                                prefixIcon: const Icon(
+                                  Icons.mail_outline_rounded,
+                                  color: AppColors.primary,
+                                ),
+                                filled: true,
+                                fillColor: const Color(0xFFF8FAFB),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: BorderSide(color: Colors.grey.shade300),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: BorderSide(color: Colors.grey.shade300),
+                                ),
+                              ),
+                            ),
+
+                            const SizedBox(height: 14),
+
+                            // Nomor Telepon
+                            const Text(
+                              'Nomor Telepon / WhatsApp',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            TextField(
+                              controller: phoneController,
+                              keyboardType: TextInputType.phone,
+                              decoration: InputDecoration(
+                                hintText: 'Contoh: 081234567890',
+                                prefixIcon: const Icon(
+                                  Icons.phone_outlined,
+                                  color: AppColors.primary,
+                                ),
+                                filled: true,
+                                fillColor: const Color(0xFFF8FAFB),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: BorderSide(color: Colors.grey.shade300),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: BorderSide(color: Colors.grey.shade300),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 16),
+
+                    // Actions
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: isSaving ? null : () => Navigator.pop(ctx),
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 13),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            child: const Text('Batal'),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          flex: 2,
+                          child: ElevatedButton(
+                            onPressed: isSaving
+                                ? null
+                                : () async {
+                                    final newName = nameController.text.trim();
+                                    final newEmail = emailController.text.trim();
+                                    final newPhone = phoneController.text.trim();
+
+                                    if (newName.isEmpty) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        const SnackBar(
+                                          content: Text('Nama lengkap tidak boleh kosong.'),
+                                          backgroundColor: AppColors.danger,
+                                        ),
+                                      );
+                                      return;
+                                    }
+
+                                    if (newEmail.isEmpty || !newEmail.contains('@')) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        const SnackBar(
+                                          content: Text('Masukkan alamat email yang valid.'),
+                                          backgroundColor: AppColors.danger,
+                                        ),
+                                      );
+                                      return;
+                                    }
+
+                                    setSheetState(() => isSaving = true);
+
+                                    try {
+                                      await ApiService.updateProfile(
+                                        name: newName,
+                                        email: newEmail,
+                                        phone: newPhone.isNotEmpty ? newPhone : null,
+                                      );
+
+                                      if (context.mounted) {
+                                        Navigator.pop(ctx);
+                                        setState(() {});
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          const SnackBar(
+                                            content: Text('✅ Profil berhasil diperbarui!'),
+                                            backgroundColor: AppColors.primary,
+                                            behavior: SnackBarBehavior.floating,
+                                          ),
+                                        );
+                                      }
+                                    } catch (e) {
+                                      if (context.mounted) {
+                                        setSheetState(() => isSaving = false);
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          SnackBar(
+                                            content: Text('Gagal memperbarui profil: $e'),
+                                            backgroundColor: AppColors.danger,
+                                          ),
+                                        );
+                                      }
+                                    }
+                                  },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 13),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            child: isSaving
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      color: Colors.white,
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Text(
+                                    'Simpan Perubahan',
+                                    style: TextStyle(fontWeight: FontWeight.bold),
+                                  ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
         );
       },
     );
