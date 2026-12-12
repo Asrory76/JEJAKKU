@@ -195,6 +195,43 @@
       margin-bottom: 12px;
     }
     .alert-banner.show { display: block; animation: pulseRed 1.2s infinite; }
+    .crash-hero-banner {
+      display: none;
+      max-width: 1120px;
+      margin: 12px auto 0;
+      padding: 0 14px;
+    }
+    .crash-hero-banner.show { display: block; }
+    .crash-hero-inner {
+      background: linear-gradient(135deg, #b91c1c, #dc2626);
+      color: #fff;
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      box-shadow: 0 8px 24px rgba(220, 38, 38, 0.35);
+      animation: pulseRed 1.1s infinite;
+    }
+    .crash-hero-title { font-size: 0.98rem; font-weight: 900; letter-spacing: 0.02em; }
+    .crash-hero-meta { font-size: 0.82rem; opacity: 0.95; margin-top: 3px; font-weight: 600; }
+    .crash-hero-btn {
+      background: #fff;
+      color: #b91c1c;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-weight: 800;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .stat-box.crash-box-alert {
+      background: #fdecec;
+      border-color: var(--danger);
+    }
+    .stat-box.crash-box-alert .stat-val { color: #b91c1c; }
     @keyframes pulseRed {
       0%, 100% { box-shadow: 0 0 0 0 rgba(231, 76, 60, 0.45); }
       50% { box-shadow: 0 0 12px 2px rgba(231, 76, 60, 0.25); }
@@ -290,6 +327,16 @@
     <select id="vehicleSelect" class="vehicle-select"></select>
   </header>
 
+  <div id="crashHeroBanner" class="crash-hero-banner">
+    <div class="crash-hero-inner">
+      <div>
+        <div class="crash-hero-title">DARURAT: KECELAKAAN TERDETEKSI!</div>
+        <div id="crashHeroMeta" class="crash-hero-meta">Benturan: 0.00 G &bull; Kemiringan: 0.0&deg; &mdash; Segera cek lokasi kendaraan!</div>
+      </div>
+      <button class="crash-hero-btn" onclick="sendCmd('buzzer-off')">Matikan Sirene</button>
+    </div>
+  </div>
+
   <main class="container">
     <!-- MAP & ROUTE -->
     <section class="card map-card">
@@ -340,6 +387,11 @@
             <div class="stat-label">Akurasi &amp; Elevasi</div>
             <div id="hdopVal" class="stat-val">HDOP --</div>
             <div id="altVal" class="stat-sub">Alt: -- m</div>
+          </div>
+          <div id="mpuStatBox" class="stat-box" style="grid-column: 1 / -1;">
+            <div class="stat-label">Sensor Kecelakaan (GY-521 MPU6050)</div>
+            <div id="mpuVal" class="stat-val">1.00 G &bull; 0.0&deg;</div>
+            <div id="mpuSub" class="stat-sub">Status: Menunggu sensor MPU6050</div>
           </div>
         </div>
       </div>
@@ -396,6 +448,7 @@
     let vehicles = [];
     let selectedVehicleId = 1;
     let map, polyline, marker;
+    let lastCrashNotified = false;
 
     function showToast(msg) {
       const t = document.getElementById('toast');
@@ -486,6 +539,32 @@
         document.getElementById('hdopVal').textContent = t.hdop ? `HDOP ${Number(t.hdop).toFixed(2)}` : 'HDOP --';
         document.getElementById('altVal').textContent = `Alt: ${Number(t.altitudeM || 0).toFixed(1)} m`;
 
+        // Sensor Kecelakaan MPU6050 (G-Force & Sudut Kemiringan)
+        const impactG = Number(t.impactG || 0);
+        const tiltDeg = Number(t.tiltDeg || 0);
+        const isCrash = Boolean(t.crashAlert);
+        const mpuOk = Boolean(t.mpuOk);
+
+        document.getElementById('mpuVal').textContent =
+          `${impactG.toFixed(2)} G · Miring ${tiltDeg.toFixed(1)}°`;
+        document.getElementById('mpuSub').textContent = isCrash
+          ? 'STATUS: KECELAKAAN TERDETEKSI! (SIRENE AKTIF)'
+          : (mpuOk ? 'Status: MPU6050 Aktif & Normal' : 'Status: MPU6050 Offline / Belum Terpasang');
+        document.getElementById('mpuStatBox').classList.toggle('crash-box-alert', isCrash);
+
+        const crashBanner = document.getElementById('crashHeroBanner');
+        crashBanner.classList.toggle('show', isCrash);
+        if (isCrash) {
+          document.getElementById('crashHeroMeta').textContent =
+            `G-Force: ${impactG.toFixed(2)} G · Sudut Miring: ${tiltDeg.toFixed(1)}° — Segera periksa kondisi kendaraan!`;
+          if (!lastCrashNotified) {
+            lastCrashNotified = true;
+            showToast(`KECELAKAAN TERDETEKSI! (${impactG.toFixed(2)} G / ${tiltDeg.toFixed(1)}°)`);
+          }
+        } else {
+          lastCrashNotified = false;
+        }
+
         // Odometer & Oil 2000 km & Buzzer
         const odoKm = Number(t.odometerKm || 0);
         const oilKm = Number(t.oilKm || 0);
@@ -504,8 +583,20 @@
         bar.style.width = `${pct}%`;
         bar.className = 'bar-fill' + (t.oilAlert ? ' due' : pct >= 80 ? ' warn' : '');
 
-        document.getElementById('oilCard').classList.toggle('alert', Boolean(t.buzzerOn || t.oilAlert));
-        document.getElementById('alertBanner').classList.toggle('show', Boolean(t.oilAlert));
+        document.getElementById('oilCard').classList.toggle('alert', Boolean(t.crashAlert || t.theftAlert || t.buzzerOn || t.oilAlert));
+        const alertBanner = document.getElementById('alertBanner');
+        const showBanner = Boolean(t.crashAlert || t.theftAlert || t.oilAlert);
+        alertBanner.classList.toggle('show', showBanner);
+        if (t.crashAlert) {
+          alertBanner.textContent = `KECELAKAAN TERDETEKSI! G-Force ${impactG.toFixed(2)} G · Miring ${tiltDeg.toFixed(1)}°`;
+        } else if (t.theftAlert) {
+          alertBanner.textContent = `ANTI-MALING AKTIF! Motor bergeser ${Number(t.parkingDistM || 0).toFixed(0)} m dari titik parkir!`;
+        } else {
+          alertBanner.textContent = 'SUDAH 2.000 KM — WAKTUNYA GANTI OLI! (BUZZER AKTIF)';
+        }
+        marker.setStyle({
+          fillColor: (t.crashAlert || t.theftAlert || t.buzzerOn) ? '#e74c3c' : '#087789'
+        });
 
         const bp = document.getElementById('buzzerPill');
         if (t.buzzerOn) {

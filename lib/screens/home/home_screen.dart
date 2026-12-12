@@ -21,6 +21,7 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   int _selectedIndex = 0;
   bool _isLoading = false;
+  bool _crashDialogShown = false;
   Timer? _autoRefreshTimer;
 
   final List<VehicleModel> _vehicles = [];
@@ -52,6 +53,19 @@ class _HomePageState extends State<HomePage> {
           _vehicles.clear();
           _vehicles.addAll(fetched);
         });
+        VehicleModel? crashedVehicle;
+        for (final v in fetched) {
+          if (v.crashAlert) {
+            crashedVehicle = v;
+            break;
+          }
+        }
+        if (crashedVehicle != null && !_crashDialogShown) {
+          _crashDialogShown = true;
+          _showHomeCrashDialog(crashedVehicle);
+        } else if (crashedVehicle == null) {
+          _crashDialogShown = false;
+        }
       }
     } catch (e) {
       debugPrint('Info: Server fetch failed: $e');
@@ -170,6 +184,66 @@ class _HomePageState extends State<HomePage> {
           ],
         );
       },
+    );
+  }
+
+  void _showHomeCrashDialog(VehicleModel vehicle) {
+    if (!mounted) return;
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: const Row(
+          children: [
+            Icon(Icons.warning_amber_rounded, color: AppColors.danger, size: 28),
+            SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'KECELAKAAN TERDETEKSI!',
+                style: TextStyle(
+                  color: AppColors.danger,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 16,
+                ),
+              ),
+            ),
+          ],
+        ),
+        content: Text(
+          '${vehicle.name} (${vehicle.plate}) mengirim sinyal darurat kecelakaan!\n\n'
+          '• G-Force: ${vehicle.impactG.toStringAsFixed(2)} G\n'
+          '• Sudut Kemiringan: ${vehicle.tiltDeg.toStringAsFixed(1)}°\n\n'
+          'Buka peta pelacakan untuk melihat posisi kendaraan atau matikan sirene jika ini alarm palsu.',
+          style: const TextStyle(fontSize: 13, height: 1.4),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              Navigator.pop(ctx);
+              if (vehicle.id != null) {
+                await ApiService.turnOffBuzzer(vehicle.id!);
+                _fetchVehicles(silent: true);
+              }
+            },
+            child: const Text(
+              'Matikan Sirene',
+              style: TextStyle(color: AppColors.danger),
+            ),
+          ),
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.danger,
+              foregroundColor: Colors.white,
+            ),
+            icon: const Icon(Icons.location_on_rounded, size: 16),
+            label: const Text('Lihat di Peta'),
+            onPressed: () {
+              Navigator.pop(ctx);
+              _openTracking(vehicle);
+            },
+          ),
+        ],
+      ),
     );
   }
 

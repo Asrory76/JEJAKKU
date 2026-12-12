@@ -27,6 +27,7 @@ class _TrackingPageState extends State<TrackingPage> {
   Timer? _findBikeTimer;
   bool? _optimisticParkingMode;
   Timer? _parkingSyncTimer;
+  bool _crashDialogShown = false;
   String _currentAddress = 'Menunggu sinyal GPS ESP32...';
   Map<String, dynamic> _telemetry = {};
 
@@ -98,6 +99,16 @@ class _TrackingPageState extends State<TrackingPage> {
         _hasCenteredOnce = true;
         _mapController.move(_route.last, 15.5);
       }
+
+      final bool isCrash = telemetry['crashAlert'] == true;
+      if (isCrash && !_crashDialogShown && mounted) {
+        _crashDialogShown = true;
+        final double gVal = (telemetry['impactG'] as num?)?.toDouble() ?? 0.0;
+        final double tiltVal = (telemetry['tiltDeg'] as num?)?.toDouble() ?? 0.0;
+        _showCrashAlertDialog(gVal, tiltVal);
+      } else if (!isCrash) {
+        _crashDialogShown = false;
+      }
     } catch (e) {
       debugPrint('Error fetching tracking data: $e');
     } finally {
@@ -117,6 +128,125 @@ class _TrackingPageState extends State<TrackingPage> {
       ),
     );
     _fetchLiveTracking(showSpinner: false);
+  }
+
+  Future<void> _showCrashAlertDialog(double impactG, double tiltDeg) async {
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: const Row(
+          children: [
+            Icon(Icons.warning_amber_rounded, color: AppColors.danger, size: 28),
+            SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'KECELAKAAN TERDETEKSI!',
+                style: TextStyle(
+                  color: AppColors.danger,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 16,
+                ),
+              ),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Sensor GY-521 MPU6050 pada ${widget.vehicle.name} (${widget.vehicle.plate}) mendeteksi benturan keras atau kendaraan jatuh.',
+              style: const TextStyle(fontSize: 13, color: AppColors.textPrimary),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFDECEC),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.danger),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: [
+                  Column(
+                    children: [
+                      const Text(
+                        'G-Force',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: AppColors.textSecondary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Text(
+                        '${impactG.toStringAsFixed(2)} G',
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w900,
+                          color: AppColors.danger,
+                        ),
+                      ),
+                    ],
+                  ),
+                  Container(width: 1, height: 32, color: const Color(0xFFF5B7B1)),
+                  Column(
+                    children: [
+                      const Text(
+                        'Sudut Miring',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: AppColors.textSecondary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Text(
+                        '${tiltDeg.toStringAsFixed(1)}°',
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w900,
+                          color: AppColors.danger,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'Lokasi terakhir: $_currentAddress',
+              style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Tutup'),
+          ),
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.danger,
+              foregroundColor: Colors.white,
+            ),
+            icon: const Icon(Icons.volume_off_rounded, size: 16),
+            label: const Text('Matikan Sirene'),
+            onPressed: () {
+              Navigator.pop(ctx);
+              _sendAction(
+                ApiService.turnOffBuzzer,
+                'Alarm kecelakaan & buzzer dimatikan pada ESP32',
+              );
+            },
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _showClearRouteDialog() async {
@@ -272,10 +402,15 @@ class _TrackingPageState extends State<TrackingPage> {
     final double parkLng = (_telemetry['parkLng'] as num?)?.toDouble() ?? 0.0;
     final double parkingDistM =
         (_telemetry['parkingDistM'] as num?)?.toDouble() ?? 0.0;
+    final bool mpuOk = _telemetry['mpuOk'] == true;
+    final bool crashAlert = _telemetry['crashAlert'] == true;
+    final double impactG = (_telemetry['impactG'] as num?)?.toDouble() ?? 0.0;
+    final double tiltDeg = (_telemetry['tiltDeg'] as num?)?.toDouble() ?? 0.0;
     final bool buzzerOn = _telemetry['buzzerOn'] == true;
     final double oilProgress = (oilKm / oilLimitKm).clamp(0.0, 1.0);
     final double remainKm = oilLimitKm - oilKm;
-    final bool hasAnyAlert = theftAlert || overspeed || oilAlert || buzzerOn;
+    final bool hasAnyAlert =
+        crashAlert || theftAlert || overspeed || oilAlert || buzzerOn;
 
     return Scaffold(
       appBar: AppBar(
@@ -387,16 +522,18 @@ class _TrackingPageState extends State<TrackingPage> {
                           width: 42,
                           height: 42,
                           decoration: BoxDecoration(
-                            color: buzzerOn
+                            color: (crashAlert || buzzerOn)
                                 ? AppColors.danger
                                 : AppColors.primary,
                             shape: BoxShape.circle,
                             border: Border.all(color: Colors.white, width: 2.5),
                           ),
                           child: Icon(
-                            widget.vehicle.isMotor
-                                ? Icons.two_wheeler_rounded
-                                : Icons.directions_car_rounded,
+                            crashAlert
+                                ? Icons.warning_amber_rounded
+                                : (widget.vehicle.isMotor
+                                    ? Icons.two_wheeler_rounded
+                                    : Icons.directions_car_rounded),
                             color: Colors.white,
                             size: 22,
                           ),
@@ -446,30 +583,67 @@ class _TrackingPageState extends State<TrackingPage> {
                       margin: const EdgeInsets.only(bottom: 10),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
-                        vertical: 7,
+                        vertical: 8,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFDECEC),
+                        color: crashAlert
+                            ? AppColors.danger
+                            : const Color(0xFFFDECEC),
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(color: AppColors.danger),
                       ),
-                      child: Text(
-                        theftAlert
-                            ? 'ANTI-MALING AKTIF! Motor bergeser ${parkingDistM.toStringAsFixed(0)} m dari titik parkir!'
-                            : (overspeed
-                                ? 'OVERSPEED! ${speedKmh.toStringAsFixed(1)} km/j melebihi batas ${speedLimitKmh.toStringAsFixed(0)} km/j!'
-                                : (oilAlert
-                                    ? (buzzerOn
-                                        ? 'BUZZER AKTIF! Sudah 2.000 km — Waktunya ganti oli!'
-                                        : 'Pengingat: Sudah mencapai 2.000 km (Ganti Oli)')
-                                    : 'TES BUZZER AKTIF — Tekan Matikan Buzzer untuk berhenti')),
-                        style: const TextStyle(
-                          color: AppColors.danger,
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
+                      child: crashAlert
+                          ? Row(
+                              children: [
+                                const Icon(
+                                  Icons.warning_amber_rounded,
+                                  color: Colors.white,
+                                  size: 22,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      const Text(
+                                        'DARURAT: KECELAKAAN TERDETEKSI!',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w900,
+                                        ),
+                                      ),
+                                      Text(
+                                        'G-Force: ${impactG.toStringAsFixed(2)} G • Sudut Miring: ${tiltDeg.toStringAsFixed(1)}°',
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            )
+                          : Text(
+                              theftAlert
+                                  ? 'ANTI-MALING AKTIF! Motor bergeser ${parkingDistM.toStringAsFixed(0)} m dari titik parkir!'
+                                  : (overspeed
+                                      ? 'OVERSPEED! ${speedKmh.toStringAsFixed(1)} km/j melebihi batas ${speedLimitKmh.toStringAsFixed(0)} km/j!'
+                                      : (oilAlert
+                                          ? (buzzerOn
+                                              ? 'BUZZER AKTIF! Sudah 2.000 km — Waktunya ganti oli!'
+                                              : 'Pengingat: Sudah mencapai 2.000 km (Ganti Oli)')
+                                          : 'TES BUZZER AKTIF — Tekan Matikan Buzzer untuk berhenti')),
+                              style: const TextStyle(
+                                color: AppColors.danger,
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
                     ),
 
                   // Baris Kecepatan, Trip, Total Odometer, Satelit
@@ -499,6 +673,85 @@ class _TrackingPageState extends State<TrackingPage> {
                         ),
                       ),
                     ],
+                  ),
+
+                  const SizedBox(height: 8),
+
+                  // Status Sensor Kecelakaan (GY-521 MPU6050: G-Force & Sudut Miring)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 7,
+                    ),
+                    decoration: BoxDecoration(
+                      color: crashAlert
+                          ? const Color(0xFFFDECEC)
+                          : AppColors.background,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: crashAlert
+                            ? AppColors.danger
+                            : Colors.transparent,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          crashAlert
+                              ? Icons.warning_amber_rounded
+                              : Icons.sensors_rounded,
+                          size: 16,
+                          color: crashAlert
+                              ? AppColors.danger
+                              : (mpuOk
+                                  ? AppColors.primary
+                                  : AppColors.textMuted),
+                        ),
+                        const SizedBox(width: 7),
+                        Expanded(
+                          child: Text(
+                            'MPU6050 • ${impactG.toStringAsFixed(2)} G • Miring ${tiltDeg.toStringAsFixed(1)}°',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: crashAlert
+                                  ? AppColors.danger
+                                  : AppColors.textPrimary,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: (crashAlert
+                                    ? AppColors.danger
+                                    : (mpuOk
+                                        ? AppColors.success
+                                        : AppColors.textMuted))
+                                .withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                          child: Text(
+                            crashAlert
+                                ? 'KECELAKAAN'
+                                : (mpuOk ? 'Aktif' : 'Offline'),
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              color: crashAlert
+                                  ? AppColors.danger
+                                  : (mpuOk
+                                      ? AppColors.success
+                                      : AppColors.textMuted),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
 
                   const SizedBox(height: 10),

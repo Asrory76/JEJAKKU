@@ -30,6 +30,7 @@ class HomeHeader extends StatelessWidget {
       default:
         final v = vehicle;
         if (v == null) return 'Belum Ada Armada';
+        if (v.crashAlert) return 'DARURAT • KECELAKAAN TERDETEKSI!';
         if (v.isGpsFix) return 'GPS Aktif • ${v.satellites} Satelit';
         if (v.isGpsOnline) return 'ESP32 Online • Cari Satelit';
         return 'ESP32 Offline';
@@ -40,6 +41,7 @@ class HomeHeader extends StatelessWidget {
     if (selectedIndex != 0) return AppColors.success;
     final v = vehicle;
     if (v == null) return Colors.white54;
+    if (v.crashAlert) return AppColors.danger;
     if (v.isGpsFix) return AppColors.success;
     if (v.isGpsOnline) return AppColors.warning;
     return AppColors.danger;
@@ -114,6 +116,17 @@ class HomeHeader extends StatelessWidget {
               const SizedBox(height: 18),
               const Divider(height: 1),
               const SizedBox(height: 14),
+              if (vehicle?.crashAlert == true) ...[
+                _buildNotificationItem(
+                  icon: Icons.warning_amber_rounded,
+                  iconColor: AppColors.danger,
+                  title: 'KECELAKAAN TERDETEKSI!',
+                  description:
+                      '${vehicle!.name}: G-Force ${vehicle!.impactG.toStringAsFixed(2)} G • Sudut Miring ${vehicle!.tiltDeg.toStringAsFixed(1)}°',
+                  time: 'DARURAT',
+                ),
+                const SizedBox(height: 12),
+              ],
               _buildNotificationItem(
                 icon: ApiService.useLocalDatabase
                     ? Icons.phone_android_rounded
@@ -382,7 +395,10 @@ class HomeHeader extends StatelessWidget {
                         width: 8,
                         height: 8,
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFFB703),
+                          color: (vehicle?.crashAlert == true ||
+                                  vehicle?.theftAlert == true)
+                              ? AppColors.danger
+                              : const Color(0xFFFFB703),
                           shape: BoxShape.circle,
                           border: Border.all(
                             color: AppColors.primary,

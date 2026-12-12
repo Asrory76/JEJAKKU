@@ -182,6 +182,127 @@ class HomeContent extends StatelessWidget {
             hasVehicle: true,
           ),
 
+          // Banner Darurat Kecelakaan (GY-521 MPU6050)
+          if (currentVehicle.crashAlert) ...[
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 14),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFFB91C1C), Color(0xFFDC2626)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(18),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.danger.withValues(alpha: 0.35),
+                    blurRadius: 14,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Row(
+                    children: [
+                      Icon(
+                        Icons.warning_amber_rounded,
+                        color: Colors.white,
+                        size: 24,
+                      ),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'DARURAT: KECELAKAAN TERDETEKSI!',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '${currentVehicle.name} • G-Force: ${currentVehicle.impactG.toStringAsFixed(2)} G • Sudut Miring: ${currentVehicle.tiltDeg.toStringAsFixed(1)}°',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: AppColors.danger,
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          icon: const Icon(Icons.location_on_rounded, size: 16),
+                          label: const Text(
+                            'Lihat Lokasi',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          onPressed: onTrack,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.white,
+                            side: const BorderSide(color: Colors.white),
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          icon: const Icon(Icons.volume_off_rounded, size: 16),
+                          label: const Text(
+                            'Matikan Sirene',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          onPressed: () async {
+                            final id = currentVehicle.id;
+                            if (id == null) return;
+                            final ok = await ApiService.turnOffBuzzer(id);
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  ok
+                                      ? 'Alarm kecelakaan & buzzer dimatikan'
+                                      : 'Gagal mengirim perintah ke server',
+                                ),
+                              ),
+                            );
+                            onRefresh?.call();
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+
           // Status kendaraan utama
           Material(
             color: Colors.transparent,
@@ -1657,6 +1778,21 @@ class HomeContent extends StatelessWidget {
                         statusColor: vehicle.buzzerOn
                             ? AppColors.danger
                             : AppColors.success,
+                      ),
+                      const SizedBox(height: 8),
+                      _buildServiceItem(
+                        icon: Icons.warning_amber_rounded,
+                        title: 'Sensor Kecelakaan (MPU6050)',
+                        recommendation:
+                            'G-Force: ${vehicle.impactG.toStringAsFixed(2)} G • Sudut Miring: ${vehicle.tiltDeg.toStringAsFixed(1)}°',
+                        status: vehicle.crashAlert
+                            ? 'KECELAKAAN!'
+                            : (vehicle.mpuOk ? 'Aktif' : 'Offline'),
+                        statusColor: vehicle.crashAlert
+                            ? AppColors.danger
+                            : (vehicle.mpuOk
+                                ? AppColors.success
+                                : AppColors.textMuted),
                       ),
                       const SizedBox(height: 8),
                       _buildServiceItem(

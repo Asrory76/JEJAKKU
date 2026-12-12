@@ -55,3 +55,5 @@ app.*.map.json
 backend/node_modules/
 backend/database.sqlite
 backend/database.json
+.vercel
+.env*

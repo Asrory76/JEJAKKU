@@ -49,6 +49,10 @@ function defaultSeedState() {
         gps_fix: false,
         moving: false,
         oil_alert: false,
+        mpu_ok: false,
+        crash_alert: false,
+        impact_g: 0,
+        tilt_deg: 0,
         buzzer_on: false,
         buzzer_silenced: false,
         last_telemetry_at: null,
@@ -81,6 +85,10 @@ function defaultSeedState() {
         gps_fix: false,
         moving: false,
         oil_alert: false,
+        mpu_ok: false,
+        crash_alert: false,
+        impact_g: 0,
+        tilt_deg: 0,
         buzzer_on: false,
         buzzer_silenced: false,
         last_telemetry_at: null,
@@ -168,7 +176,7 @@ async function initStore() {
       // Cek kolom terbaru tanpa table lock (hindari ALTER TABLE ACCESS EXCLUSIVE LOCK di cold start!)
       const colCheck = await pgPool.query(
         `SELECT 1 FROM information_schema.columns
-         WHERE table_schema = 'public' AND table_name = 'vehicles' AND column_name = 'cmd_speed_limit_kmh'
+         WHERE table_schema = 'public' AND table_name = 'vehicles' AND column_name = 'crash_alert'
          LIMIT 1`
       );
 
@@ -224,6 +232,10 @@ async function initStore() {
           ALTER TABLE vehicles ADD COLUMN IF NOT EXISTS cmd_find_bike BOOLEAN DEFAULT FALSE;
           ALTER TABLE vehicles ADD COLUMN IF NOT EXISTS cmd_parking_mode INTEGER;
           ALTER TABLE vehicles ADD COLUMN IF NOT EXISTS cmd_speed_limit_kmh DOUBLE PRECISION;
+          ALTER TABLE vehicles ADD COLUMN IF NOT EXISTS mpu_ok BOOLEAN DEFAULT FALSE;
+          ALTER TABLE vehicles ADD COLUMN IF NOT EXISTS crash_alert BOOLEAN DEFAULT FALSE;
+          ALTER TABLE vehicles ADD COLUMN IF NOT EXISTS impact_g DOUBLE PRECISION DEFAULT 0;
+          ALTER TABLE vehicles ADD COLUMN IF NOT EXISTS tilt_deg DOUBLE PRECISION DEFAULT 0;
           CREATE TABLE IF NOT EXISTS positions (
             id SERIAL PRIMARY KEY,
             vehicle_id INTEGER NOT NULL REFERENCES vehicles(id) ON DELETE CASCADE,
@@ -305,6 +317,10 @@ function formatTelemetry(v) {
     parkLng: Number(v.park_lng || 0),
     parkingDistM: Number(v.parking_dist_m || 0),
     theftAlert: Boolean(v.theft_alert),
+    mpuOk: isOnline && Boolean(v.mpu_ok),
+    crashAlert: Boolean(v.crash_alert),
+    impactG: Number(v.impact_g || 0),
+    tiltDeg: Number(v.tilt_deg || 0),
     buzzerOn: isOnline && Boolean(v.buzzer_on),
     buzzerSilenced: Boolean(v.buzzer_silenced),
     lastTelemetryAt: v.last_telemetry_at ? new Date(v.last_telemetry_at).toISOString() : null
@@ -449,6 +465,10 @@ const store = {
       gps_fix: false,
       moving: false,
       oil_alert: false,
+      mpu_ok: false,
+      crash_alert: false,
+      impact_g: 0,
+      tilt_deg: 0,
       buzzer_on: false,
       buzzer_silenced: false,
       last_telemetry_at: null,
@@ -517,6 +537,7 @@ const store = {
     const effectiveBuzzerOn = commands.buzzerOff ? false : data.isBuzzerOn;
     const effectiveTheftAlert =
       commands.buzzerOff || commands.parkingMode === false ? false : data.theftAlert;
+    const effectiveCrashAlert = commands.buzzerOff ? false : data.crashAlert;
 
     if (USE_PG) {
       await pgPool.query(
@@ -527,11 +548,12 @@ const store = {
            gps_fix=$12, moving=$13, oil_alert=$14, buzzer_on=$15, buzzer_silenced=$16,
            overspeed=$17, speed_limit_kmh=$18, parking_mode=$19,
            park_lat=$20, park_lng=$21, parking_dist_m=$22, theft_alert=$23,
-           last_telemetry_at=$24,
+           mpu_ok=$24, crash_alert=$25, impact_g=$26, tilt_deg=$27,
+           last_telemetry_at=$28,
            cmd_buzzer_off=FALSE, cmd_buzzer_test=FALSE, cmd_find_bike=FALSE,
            cmd_parking_mode=NULL, cmd_reset_oil=FALSE, cmd_reset_odo=FALSE,
            cmd_reset_trip=FALSE, cmd_set_oil_km=NULL, cmd_speed_limit_kmh=NULL
-         WHERE id=$25`,
+         WHERE id=$29`,
         [
           data.speedKmh, data.maxSpeedKmh, data.avgSpeedKmh,
           data.tripDistanceM, data.odometerKm, data.oilKm, data.oilLimitKm,
@@ -539,6 +561,7 @@ const store = {
           data.isFix, data.isMoving, data.isOilAlert, effectiveBuzzerOn, data.isBuzzerSilenced,
           data.isOverspeed, effectiveSpeedLimit, effectiveParkingMode,
           data.parkLat, data.parkLng, data.parkingDistM, effectiveTheftAlert,
+          data.mpuOk, effectiveCrashAlert, data.impactG, data.tiltDeg,
           data.timestamp, vid
         ]
       );
@@ -615,6 +638,10 @@ const store = {
       park_lng: data.parkLng,
       parking_dist_m: data.parkingDistM,
       theft_alert: effectiveTheftAlert,
+      mpu_ok: data.mpuOk,
+      crash_alert: effectiveCrashAlert,
+      impact_g: data.impactG,
+      tilt_deg: data.tiltDeg,
       buzzer_on: effectiveBuzzerOn,
       buzzer_silenced: data.isBuzzerSilenced,
       last_telemetry_at: data.timestamp,

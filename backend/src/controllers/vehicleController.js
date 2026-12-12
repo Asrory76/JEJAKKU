@@ -150,6 +150,7 @@ async function queueBuzzerOff(req, res, next) {
       cmd_buzzer_test: false,
       buzzer_on: false,
       theft_alert: false,
+      crash_alert: false,
       buzzer_silenced: true
     };
     if (v?.theft_alert) {

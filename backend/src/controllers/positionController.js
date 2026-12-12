@@ -31,6 +31,10 @@ async function updatePosition(req, res, next) {
       parkLng,
       parkingDistM,
       theftAlert,
+      mpuOk,
+      crashAlert,
+      impactG,
+      tiltDeg,
       buzzerOn,
       buzzerSilenced,
       bufferedPoints
@@ -101,6 +105,10 @@ async function updatePosition(req, res, next) {
       parkLng: parseFloat(parkLng ?? 0) || 0,
       parkingDistM: parseFloat(parkingDistM ?? 0) || 0,
       theftAlert: Boolean(theftAlert),
+      mpuOk: Boolean(mpuOk),
+      crashAlert: Boolean(crashAlert),
+      impactG: parseFloat(impactG ?? 0) || 0,
+      tiltDeg: parseFloat(tiltDeg ?? 0) || 0,
       isBuzzerOn: Boolean(buzzerOn),
       isBuzzerSilenced: Boolean(buzzerSilenced),
       bufferedPoints: Array.isArray(bufferedPoints) ? bufferedPoints : []
