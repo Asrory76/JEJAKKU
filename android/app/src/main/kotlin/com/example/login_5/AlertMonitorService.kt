@@ -468,12 +468,20 @@ class AlertMonitorService : Service() {
         }
     }
 
-    private fun resolveVehiclesApiUrl(): String {
+    private fun resolveBaseUrl(): String {
         val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val rawBase = (prefs.getString(KEY_BASE_URL, DEFAULT_BASE_URL) ?: DEFAULT_BASE_URL)
             .trim()
             .trimEnd('/')
-        val base = if (rawBase.isNotEmpty()) rawBase else DEFAULT_BASE_URL
+        if (rawBase.isEmpty() || rawBase.contains("jejakku-demo.vercel.app", ignoreCase = true)) {
+            prefs.edit().putString(KEY_BASE_URL, DEFAULT_BASE_URL).apply()
+            return DEFAULT_BASE_URL
+        }
+        return rawBase
+    }
+
+    private fun resolveVehiclesApiUrl(): String {
+        val base = resolveBaseUrl()
         return "$base/api/vehicles?_t=${System.currentTimeMillis()}"
     }
 
@@ -684,11 +692,7 @@ class AlertMonitorService : Service() {
     private fun triggerFindBikeBeepAsync(vehicleId: Int, token: String?) {
         Thread {
             try {
-                val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                val rawBase = (prefs.getString(KEY_BASE_URL, DEFAULT_BASE_URL) ?: DEFAULT_BASE_URL)
-                    .trim()
-                    .trimEnd('/')
-                val base = if (rawBase.isNotEmpty()) rawBase else DEFAULT_BASE_URL
+                val base = resolveBaseUrl()
                 val conn = (URL("$base/api/vehicles/$vehicleId/find-bike").openConnection() as HttpURLConnection).apply {
                     requestMethod = "POST"
                     connectTimeout = 4000

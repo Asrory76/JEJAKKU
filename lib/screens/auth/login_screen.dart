@@ -193,7 +193,7 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                       const SizedBox(height: 6),
                       _buildPresetTile(
-                        title: 'Cloud Vercel (Rekomendasi)',
+                        title: 'Cloud Heroku (Rekomendasi)',
                         subtitle: 'https://jejakku-9c4a04a28a76.herokuapp.com (Online 24/7)',
                         url: 'https://jejakku-9c4a04a28a76.herokuapp.com',
                         onSelect: (val) {

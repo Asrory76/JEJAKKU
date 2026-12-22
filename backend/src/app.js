@@ -34,7 +34,7 @@ app.use(express.urlencoded({ extended: true }));
 app.use(morgan('dev'));
 app.use(requestLogger);
 
-// Pastikan store siap pada setiap request (penting untuk Vercel serverless)
+// Pastikan store siap pada setiap request
 app.use(async (req, res, next) => {
   try {
     await store.initStore();
@@ -97,8 +97,8 @@ function getLanIps() {
   return ips;
 }
 
-// Jalankan server lokal hanya jika bukan di Vercel serverless
-if (!process.env.VERCEL && require.main === module) {
+// Jalankan server Express (Heroku / Lokal)
+if (require.main === module) {
   store.initStore().then(() => {
     app.listen(PORT, '0.0.0.0', () => {
       const lanIps = getLanIps();

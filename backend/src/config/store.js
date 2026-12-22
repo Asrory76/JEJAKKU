@@ -1,10 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const IS_VERCEL = Boolean(process.env.VERCEL);
-const DATA_FILE = IS_VERCEL
-  ? '/tmp/jejakku-demo-db.json'
-  : path.join(__dirname, '../../database.json');
+const DATA_FILE = path.join(__dirname, '../../database.json');
 
 const USE_PG = Boolean(process.env.DATABASE_URL);
 let pgPool = null;
@@ -421,7 +418,7 @@ const store = {
   clearShake,
   getShakeConfig,
   setShakeConfig,
-  mode: USE_PG ? 'postgresql' : (IS_VERCEL ? 'vercel-tmp-json' : 'local-json'),
+  mode: USE_PG ? 'postgresql' : 'local-json',
 
   async findUserByLogin(identifier) {
     await initStore();
