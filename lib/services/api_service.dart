@@ -12,9 +12,9 @@ class ApiService {
   // Timeout standar untuk request API jika terhubung ke server eksternal
   static const Duration requestTimeout = Duration(seconds: 7);
 
-  // Base URL otomatis mengarah ke backend cloud Vercel JEJAKKU (DEMO)
+  // Base URL otomatis mengarah ke backend cloud Heroku JEJAKKU
   static String get defaultBaseUrl {
-    return 'https://jejakku-demo.vercel.app';
+    return 'https://jejakku-9c4a04a28a76.herokuapp.com';
   }
 
   static String baseUrl = defaultBaseUrl;
