@@ -3,20 +3,28 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../models/vehicle_model.dart';
 import '../../../services/api_service.dart';
+import '../../../services/background_alert_service.dart';
+import '../../../services/google_maps_launcher.dart';
 import '../widgets/home_quick_menu.dart';
 
 class HomeContent extends StatelessWidget {
   final VehicleModel? vehicle;
+  final bool isInitialLoading;
+  final String? errorMessage;
   final VoidCallback onTrack;
   final VoidCallback onAddVehicle;
   final VoidCallback? onRefresh;
+  final VoidCallback? onSwitchLocalMode;
 
   const HomeContent({
     super.key,
     required this.vehicle,
+    this.isInitialLoading = false,
+    this.errorMessage,
     required this.onTrack,
     required this.onAddVehicle,
     this.onRefresh,
+    this.onSwitchLocalMode,
   });
 
   String _formatLastTime(VehicleModel v) {
@@ -93,76 +101,182 @@ class HomeContent extends StatelessWidget {
               dateString: dateString,
               hasVehicle: false,
             ),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(26),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(20),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.04),
-                    blurRadius: 15,
-                    offset: const Offset(0, 6),
-                  ),
-                ],
-              ),
-              child: Column(
-                children: [
-                  Container(
-                    width: 72,
-                    height: 72,
-                    decoration: const BoxDecoration(
-                      color: AppColors.primaryLight,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.two_wheeler_rounded,
-                      color: AppColors.primary,
-                      size: 40,
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  const Text(
-                    'Belum Ada Armada Terdaftar',
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Akun Anda belum memiliki kendaraan yang dipantau. Tambahkan armada pertama Anda sekarang.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 22),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 48,
-                    child: ElevatedButton.icon(
-                      onPressed: onAddVehicle,
-                      icon: const Icon(Icons.add_rounded),
-                      label: const Text(
-                        'Tambah Armada Pertama',
-                        style: TextStyle(fontWeight: FontWeight.bold),
+            if (isInitialLoading)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(28),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(AppRadii.lg),
+                ),
+                child: const Column(
+                  children: [
+                    SizedBox(
+                      width: 32,
+                      height: 32,
+                      child: CircularProgressIndicator(
+                        color: AppColors.primary,
+                        strokeWidth: 3,
                       ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(13),
+                    ),
+                    SizedBox(height: 16),
+                    Text(
+                      'Memuat Data Armada...',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    SizedBox(height: 6),
+                    Text(
+                      'Menyambungkan aplikasi ke server telemetri GPS.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else if (errorMessage != null && errorMessage!.isNotEmpty)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(AppRadii.lg),
+                  border: Border.all(
+                    color: AppColors.danger.withValues(alpha: 0.35),
+                  ),
+                ),
+                child: Column(
+                  children: [
+                    Container(
+                      width: 60,
+                      height: 60,
+                      decoration: const BoxDecoration(
+                        color: AppColors.dangerLight,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.cloud_off_rounded,
+                        color: AppColors.danger,
+                        size: 30,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    const Text(
+                      'Gagal Memuat Data Armada',
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      errorMessage!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: AppColors.textSecondary,
+                        height: 1.4,
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            onPressed: onRefresh,
+                            icon: const Icon(Icons.refresh_rounded, size: 18),
+                            label: const Text('Coba Lagi'),
+                          ),
+                        ),
+                        if (onSwitchLocalMode != null) ...[
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: onSwitchLocalMode,
+                              icon: const Icon(
+                                Icons.phone_android_rounded,
+                                size: 18,
+                              ),
+                              label: const Text('Mode Lokal'),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
+                ),
+              )
+            else
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(26),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(AppRadii.lg),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.04),
+                      blurRadius: 15,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  children: [
+                    Container(
+                      width: 72,
+                      height: 72,
+                      decoration: const BoxDecoration(
+                        color: AppColors.primaryLight,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.two_wheeler_rounded,
+                        color: AppColors.primaryDark,
+                        size: 40,
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    const Text(
+                      'Belum Ada Armada Terdaftar',
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Akun Anda belum memiliki kendaraan yang dipantau. Tambahkan armada pertama Anda untuk mulai melacak posisi GPS.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 22),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 48,
+                      child: ElevatedButton.icon(
+                        onPressed: onAddVehicle,
+                        icon: const Icon(Icons.add_rounded),
+                        label: const Text(
+                          'Tambah Armada Pertama',
+                          style: TextStyle(fontWeight: FontWeight.bold),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
           ],
         ),
       );
@@ -301,6 +415,201 @@ class HomeContent extends StatelessWidget {
                 ],
               ),
             ),
+          ] else if (currentVehicle.moved40mAlert) ...[
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 14),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF991B1B), Color(0xFFDC2626)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(18),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.danger.withValues(alpha: 0.35),
+                    blurRadius: 14,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Row(
+                    children: [
+                      Icon(
+                        Icons.notifications_active_rounded,
+                        color: Colors.white,
+                        size: 24,
+                      ),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'ALARM AKTIF: MOTOR DIGESER!',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '${currentVehicle.name} bergeser ${(currentVehicle.parkingDistM >= 40 ? currentVehicle.parkingDistM : 40).toStringAsFixed(0)} meter dari titik parkir (melewati batas 40m) • Alarm GPS berbunyi!',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: AppColors.danger,
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          icon: const Icon(Icons.location_on_rounded, size: 16),
+                          label: const Text(
+                            'Lacak Motor',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          onPressed: onTrack,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.white,
+                            side: const BorderSide(color: Colors.white),
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          icon: const Icon(Icons.volume_off_rounded, size: 16),
+                          label: const Text(
+                            'Matikan Alarm',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          onPressed: () async {
+                            final id = currentVehicle.id;
+                            if (id == null) return;
+                            final ok = await ApiService.turnOffBuzzer(id);
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  ok
+                                      ? 'Alarm GPS dimatikan'
+                                      : 'Gagal mengirim perintah ke server',
+                                ),
+                              ),
+                            );
+                            onRefresh?.call();
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ] else if (currentVehicle.shakeAlert) ...[
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 14),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFFB45309), Color(0xFFD97706)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(18),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFFD97706).withValues(alpha: 0.32),
+                    blurRadius: 12,
+                    offset: const Offset(0, 5),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.vibration_rounded,
+                    color: Colors.white,
+                    size: 26,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'PERINGATAN: GUNCANGAN GPS TERDETEKSI!',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          '${currentVehicle.name} • ${BackgroundAlertService.describeTrigger(impactG: currentVehicle.impactG, tiltDeg: currentVehicle.tiltDeg, speedKmh: currentVehicle.speedKmh)}',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: const Color(0xFFB45309),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 8,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    onPressed: onTrack,
+                    child: const Text(
+                      'Lacak',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ],
 
           // Status kendaraan utama
@@ -315,17 +624,17 @@ class HomeContent extends StatelessWidget {
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
                     colors: [
-                      Color(0xFF063A45),
+                      AppColors.headerDark,
+                      AppColors.primaryDark,
                       AppColors.primary,
-                      Color(0xFF0F9BA8),
                     ],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
-                  borderRadius: BorderRadius.circular(22),
+                  borderRadius: BorderRadius.circular(AppRadii.lg),
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.primary.withValues(alpha: 0.30),
+                      color: AppColors.primaryDark.withValues(alpha: 0.26),
                       blurRadius: 16,
                       offset: const Offset(0, 7),
                     ),
@@ -395,8 +704,8 @@ class HomeContent extends StatelessWidget {
                               ),
                               const SizedBox(width: 8),
                               Container(
-                                width: 7,
-                                height: 7,
+                                width: 8,
+                                height: 8,
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
                                   color: currentVehicle.isGpsFix
@@ -404,19 +713,27 @@ class HomeContent extends StatelessWidget {
                                       : (currentVehicle.isGpsOnline
                                           ? AppColors.warning
                                           : AppColors.danger),
+                                  border: Border.all(
+                                    color: Colors.white,
+                                    width: 1.5,
+                                  ),
                                 ),
                               ),
                               const SizedBox(width: 5),
-                              Text(
-                                currentVehicle.isGpsFix
-                                    ? 'GPS Aktif'
-                                    : (currentVehicle.isGpsOnline
-                                        ? 'Cari Satelit'
-                                        : 'Tidak Terhubung'),
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w500,
+                              Flexible(
+                                child: Text(
+                                  currentVehicle.isGpsFix
+                                      ? 'GPS Aktif'
+                                      : (currentVehicle.isGpsOnline
+                                          ? 'Cari Satelit'
+                                          : 'Tidak Terhubung'),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                  ),
                                 ),
                               ),
                             ],
@@ -457,21 +774,26 @@ class HomeContent extends StatelessWidget {
           const Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Status Sensor & Telemetri',
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary,
-                  letterSpacing: -0.2,
+              Flexible(
+                child: Text(
+                  'Status Sensor & Telemetri',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary,
+                    letterSpacing: -0.2,
+                  ),
                 ),
               ),
+              SizedBox(width: 8),
               Text(
                 'Real-time',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.primary,
+                  color: AppColors.primaryDark,
                 ),
               ),
             ],
@@ -548,10 +870,10 @@ class HomeContent extends StatelessWidget {
                           const SizedBox(height: 10),
                           Text(
                             currentVehicle.lastPosition != null
-                                ? '${(currentVehicle.lastPosition!['lat'] as num).toStringAsFixed(3)}, ${(currentVehicle.lastPosition!['lng'] as num).toStringAsFixed(3)}'
+                                ? '${(currentVehicle.lastPosition!['lat'] as num).toStringAsFixed(5)}, ${(currentVehicle.lastPosition!['lng'] as num).toStringAsFixed(5)}'
                                 : 'Standby',
                             style: const TextStyle(
-                              fontSize: 16,
+                              fontSize: 14.5,
                               fontWeight: FontWeight.w800,
                               color: AppColors.textPrimary,
                             ),
@@ -740,12 +1062,16 @@ class HomeContent extends StatelessWidget {
                         children: [
                           Row(
                             children: [
-                              const Text(
-                                'Lokasi Terakhir',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 15,
-                                  color: AppColors.textPrimary,
+                              const Flexible(
+                                child: Text(
+                                  'Lokasi Terakhir',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 15,
+                                    color: AppColors.textPrimary,
+                                  ),
                                 ),
                               ),
                               const SizedBox(width: 6),
@@ -790,17 +1116,66 @@ class HomeContent extends StatelessWidget {
 
                     const SizedBox(width: 8),
 
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: AppColors.primaryLight,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Icon(
-                        Icons.near_me_rounded,
-                        color: AppColors.primary,
-                        size: 20,
-                      ),
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: AppColors.primaryLight,
+                            borderRadius: BorderRadius.circular(AppRadii.md),
+                          ),
+                          child: const Icon(
+                            Icons.near_me_rounded,
+                            color: AppColors.primaryDark,
+                            size: 20,
+                          ),
+                        ),
+                        if (currentVehicle.lastPosition != null) ...[
+                          const SizedBox(height: 6),
+                          SizedBox(
+                            height: 44,
+                            child: TextButton.icon(
+                              style: TextButton.styleFrom(
+                                backgroundColor: AppColors.primaryLight,
+                                foregroundColor: AppColors.primaryDark,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius:
+                                      BorderRadius.circular(AppRadii.sm),
+                                ),
+                              ),
+                              onPressed: () {
+                                final lat =
+                                    (currentVehicle.lastPosition!['lat'] as num)
+                                        .toDouble();
+                                final lng =
+                                    (currentVehicle.lastPosition!['lng'] as num)
+                                        .toDouble();
+                                GoogleMapsLauncher.openLocation(
+                                  lat: lat,
+                                  lng: lng,
+                                  label:
+                                      '${currentVehicle.name} (${currentVehicle.plate})',
+                                );
+                              },
+                              icon: const Icon(
+                                Icons.open_in_new_rounded,
+                                size: 14,
+                              ),
+                              label: const Text(
+                                'GMaps',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ],
                 ),
@@ -852,7 +1227,7 @@ class HomeContent extends StatelessWidget {
                         color: (currentVehicle.oilAlert
                                 ? AppColors.danger
                                 : (currentVehicle.oilProgress >= 0.8
-                                    ? Colors.orange
+                                    ? AppColors.warning
                                     : AppColors.success))
                             .withValues(alpha: 0.14),
                         borderRadius: BorderRadius.circular(14),
@@ -862,7 +1237,7 @@ class HomeContent extends StatelessWidget {
                         color: currentVehicle.oilAlert
                             ? AppColors.danger
                             : (currentVehicle.oilProgress >= 0.8
-                                ? Colors.orange
+                                ? AppColors.warning
                                 : AppColors.success),
                         size: 26,
                       ),
@@ -897,7 +1272,7 @@ class HomeContent extends StatelessWidget {
                                   color: (currentVehicle.oilAlert
                                           ? AppColors.danger
                                           : (currentVehicle.oilProgress >= 0.8
-                                              ? Colors.orange
+                                              ? AppColors.warning
                                               : AppColors.success))
                                       .withValues(alpha: 0.15),
                                   borderRadius: BorderRadius.circular(6),
@@ -912,7 +1287,7 @@ class HomeContent extends StatelessWidget {
                                     color: currentVehicle.oilAlert
                                         ? AppColors.danger
                                         : (currentVehicle.oilProgress >= 0.8
-                                            ? Colors.orange
+                                            ? AppColors.warning
                                             : AppColors.success),
                                     fontSize: 10,
                                     fontWeight: FontWeight.bold,
@@ -1123,7 +1498,7 @@ class HomeContent extends StatelessWidget {
     final bool nearService = progress >= 0.8;
     final Color statusColor = oilAlert
         ? AppColors.danger
-        : (nearService ? Colors.orange : AppColors.success);
+        : (nearService ? AppColors.warning : AppColors.success);
 
     showModalBottomSheet(
       context: context,

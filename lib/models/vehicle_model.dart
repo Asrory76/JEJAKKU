@@ -1,3 +1,5 @@
+import '../services/background_alert_service.dart';
+
 /// Vehicle model representing user's tracked vehicle
 /// Includes copyWith for immutable updates
 class VehicleModel {
@@ -29,8 +31,21 @@ class VehicleModel {
   bool get parkingMode => telemetry?['parkingMode'] == true;
   double get parkingDistM => (telemetry?['parkingDistM'] as num?)?.toDouble() ?? 0.0;
   bool get theftAlert => telemetry?['theftAlert'] == true;
+  bool get moved40mAlert => theftAlert || parkingDistM >= 40.0;
   bool get mpuOk => telemetry?['mpuOk'] == true;
   bool get crashAlert => telemetry?['crashAlert'] == true;
+  bool get shakeAlert {
+    return BackgroundAlertService.evaluateShake(
+      isOnline: telemetry?['isOnline'] == true || isGpsOnline,
+      crashAlert: crashAlert,
+      impactG: impactG,
+      tiltDeg: tiltDeg,
+      speedKmh: speedKmh,
+      mpuOk: mpuOk,
+      serverShakeFlag: telemetry?['shakeAlert'] == true ||
+          telemetry?['vibrationAlert'] == true,
+    );
+  }
   double get impactG => (telemetry?['impactG'] as num?)?.toDouble() ?? 0.0;
   double get tiltDeg => (telemetry?['tiltDeg'] as num?)?.toDouble() ?? 0.0;
   bool get buzzerOn => telemetry?['buzzerOn'] == true;

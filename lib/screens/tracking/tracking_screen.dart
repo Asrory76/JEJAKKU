@@ -5,6 +5,9 @@ import 'package:latlong2/latlong.dart';
 import '../../core/constants/app_colors.dart';
 import '../../models/vehicle_model.dart';
 import '../../services/api_service.dart';
+import '../../services/background_alert_service.dart';
+import '../../services/google_maps_launcher.dart';
+import '../home/widgets/shake_sensitivity_sheet.dart';
 
 class TrackingPage extends StatefulWidget {
   final VehicleModel vehicle;
@@ -15,26 +18,46 @@ class TrackingPage extends StatefulWidget {
   State<TrackingPage> createState() => _TrackingPageState();
 }
 
-class _TrackingPageState extends State<TrackingPage> {
+class _TrackingPageState extends State<TrackingPage>
+    with SingleTickerProviderStateMixin {
   static const LatLng jogjaDefault = LatLng(-7.743462, 110.354662);
+  static const double _defaultLiveZoom = 17.5;
+
   late final MapController _mapController;
+  late final AnimationController _markerAnimController;
   Timer? _pollTimer;
 
   List<LatLng> _route = [];
+  LatLng? _animatedPoint;
+  LatLng? _animFromPoint;
+  LatLng? _animToPoint;
+
+  bool _isMapReady = false;
+  bool _followLive = true;
+  bool _isSatelliteMap = false;
   bool _isLoading = false;
+  bool _isFetching = false;
   bool _hasCenteredOnce = false;
   bool _isFindingBike = false;
   Timer? _findBikeTimer;
   bool? _optimisticParkingMode;
   Timer? _parkingSyncTimer;
   bool _crashDialogShown = false;
+  bool _movedDialogShown = false;
+  bool _wasShakeAlert = false;
+  DateTime? _lastPollSuccessAt;
   String _currentAddress = 'Menunggu sinyal GPS ESP32...';
   Map<String, dynamic> _telemetry = {};
 
   @override
   void initState() {
     super.initState();
+    BackgroundAlertService.revision.addListener(_onShakeSettingsRevision);
     _mapController = MapController();
+    _markerAnimController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 700),
+    )..addListener(_onMarkerAnimTick);
 
     if (widget.vehicle.telemetry != null) {
       _telemetry = Map<String, dynamic>.from(widget.vehicle.telemetry!);
@@ -44,7 +67,9 @@ class _TrackingPageState extends State<TrackingPage> {
       final lat = (widget.vehicle.lastPosition!['lat'] as num?)?.toDouble();
       final lng = (widget.vehicle.lastPosition!['lng'] as num?)?.toDouble();
       if (lat != null && lng != null && (lat != 0 || lng != 0)) {
-        _route = [LatLng(lat, lng)];
+        final initPt = LatLng(lat, lng);
+        _route = [initPt];
+        _animatedPoint = initPt;
         if (widget.vehicle.lastPosition!['address'] != null) {
           _currentAddress = widget.vehicle.lastPosition!['address'].toString();
         }
@@ -52,21 +77,96 @@ class _TrackingPageState extends State<TrackingPage> {
     }
 
     _fetchLiveTracking(showSpinner: true);
-    _pollTimer = Timer.periodic(const Duration(seconds: 2), (_) {
+  }
+
+  void _onMarkerAnimTick() {
+    final from = _animFromPoint;
+    final to = _animToPoint;
+    if (from == null || to == null || !mounted) return;
+    final t = Curves.easeOut.transform(_markerAnimController.value);
+    final lat = from.latitude + (to.latitude - from.latitude) * t;
+    final lng = from.longitude + (to.longitude - from.longitude) * t;
+    final nextPt = LatLng(lat, lng);
+
+    setState(() {
+      _animatedPoint = nextPt;
+    });
+
+    if (_followLive && _isMapReady) {
+      final zoom = _mapController.camera.zoom;
+      _mapController.move(nextPt, zoom < 13.0 ? _defaultLiveZoom : zoom);
+    }
+  }
+
+  void _animateMarkerAndCameraTo(LatLng target, {bool forceCenter = false}) {
+    final prev = _animatedPoint;
+    if (prev == null) {
+      _animatedPoint = target;
+      if (_isMapReady && (_followLive || forceCenter)) {
+        _mapController.move(target, _defaultLiveZoom);
+      }
+      return;
+    }
+
+    final dLat = (target.latitude - prev.latitude).abs();
+    final dLng = (target.longitude - prev.longitude).abs();
+    final bool moved = dLat > 0.0000005 || dLng > 0.0000005;
+
+    if (!moved) {
+      if (forceCenter && _isMapReady) {
+        final zoom = _mapController.camera.zoom;
+        _mapController.move(
+          target,
+          zoom < 15.0 ? _defaultLiveZoom : zoom,
+        );
+      }
+      return;
+    }
+
+    // Jika lompatan sangat jauh (> ~5 km, misal baru dapat fix pertama), langsung pindahkan
+    if (dLat > 0.05 || dLng > 0.05) {
+      _markerAnimController.stop();
+      setState(() => _animatedPoint = target);
+      if (_isMapReady && (_followLive || forceCenter)) {
+        _mapController.move(target, _defaultLiveZoom);
+      }
+      return;
+    }
+
+    _animFromPoint = prev;
+    _animToPoint = target;
+    _markerAnimController
+      ..stop()
+      ..reset()
+      ..forward();
+  }
+
+  void _scheduleNextPoll() {
+    _pollTimer?.cancel();
+    if (!mounted) return;
+    _pollTimer = Timer(const Duration(milliseconds: 1000), () {
       _fetchLiveTracking(showSpinner: false);
     });
   }
 
+  void _onShakeSettingsRevision() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    BackgroundAlertService.revision.removeListener(_onShakeSettingsRevision);
     _pollTimer?.cancel();
     _findBikeTimer?.cancel();
     _parkingSyncTimer?.cancel();
+    _markerAnimController.dispose();
     super.dispose();
   }
 
   Future<void> _fetchLiveTracking({bool showSpinner = false}) async {
     if (widget.vehicle.id == null) return;
+    if (_isFetching) return;
+    _isFetching = true;
     if (showSpinner && mounted) setState(() => _isLoading = true);
 
     try {
@@ -77,16 +177,22 @@ class _TrackingPageState extends State<TrackingPage> {
       final telemetry =
           (bundle['telemetry'] as Map<String, dynamic>?) ?? <String, dynamic>{};
 
-      final List<LatLng> fetchedPoints = history.map((p) {
-        final lat = (p['lat'] as num).toDouble();
-        final lng = (p['lng'] as num).toDouble();
-        return LatLng(lat, lng);
-      }).toList();
+      final List<LatLng> fetchedPoints = history
+          .map((p) {
+            final lat = (p['lat'] as num).toDouble();
+            final lng = (p['lng'] as num).toDouble();
+            return LatLng(lat, lng);
+          })
+          .where((pt) => pt.latitude != 0 || pt.longitude != 0)
+          .toList();
 
+      LatLng? newestTarget;
       setState(() {
         _telemetry = telemetry;
+        _lastPollSuccessAt = DateTime.now();
         if (fetchedPoints.isNotEmpty) {
           _route = fetchedPoints;
+          newestTarget = fetchedPoints.last;
           final last = history.last;
           if (last['address'] != null &&
               last['address'].toString().isNotEmpty) {
@@ -95,9 +201,18 @@ class _TrackingPageState extends State<TrackingPage> {
         }
       });
 
-      if (_route.isNotEmpty && (!_hasCenteredOnce || showSpinner)) {
+      if (newestTarget != null) {
+        final bool firstCenter = !_hasCenteredOnce;
         _hasCenteredOnce = true;
-        _mapController.move(_route.last, 15.5);
+        if (firstCenter && _isMapReady) {
+          _animatedPoint = newestTarget;
+          _mapController.move(newestTarget!, _defaultLiveZoom);
+        } else {
+          _animateMarkerAndCameraTo(
+            newestTarget!,
+            forceCenter: showSpinner || firstCenter,
+          );
+        }
       }
 
       final bool isCrash = telemetry['crashAlert'] == true;
@@ -109,10 +224,47 @@ class _TrackingPageState extends State<TrackingPage> {
       } else if (!isCrash) {
         _crashDialogShown = false;
       }
+
+      final double pDistM =
+          (telemetry['parkingDistM'] as num?)?.toDouble() ?? 0.0;
+      final bool isMoved40m =
+          !isCrash && (telemetry['theftAlert'] == true || pDistM >= 40.0);
+      if (isMoved40m && !_movedDialogShown && mounted) {
+        _movedDialogShown = true;
+        _showMoved40mAlertDialog(pDistM >= 40.0 ? pDistM : 40.0);
+      } else if (!isMoved40m) {
+        _movedDialogShown = false;
+      }
+
+      final double gValNow = (telemetry['impactG'] as num?)?.toDouble() ?? 0.0;
+      final double tiltValNow =
+          (telemetry['tiltDeg'] as num?)?.toDouble() ?? 0.0;
+      final double spdValNow =
+          (telemetry['speedKmh'] as num?)?.toDouble() ?? 0.0;
+      final bool isShakeNow = BackgroundAlertService.evaluateShake(
+        isOnline: telemetry['isOnline'] == true,
+        crashAlert: isCrash,
+        impactG: gValNow,
+        tiltDeg: tiltValNow,
+        speedKmh: spdValNow,
+        mpuOk: telemetry['mpuOk'] == true,
+        serverShakeFlag: telemetry['shakeAlert'] == true,
+      );
+      if (isShakeNow && !_wasShakeAlert && !isCrash && !isMoved40m) {
+        _wasShakeAlert = true;
+        BackgroundAlertService.maybeTriggerHardwareBeep(
+          vehicleId: widget.vehicle.id,
+          sendBeep: ApiService.findBike,
+        );
+      } else if (!isShakeNow) {
+        _wasShakeAlert = false;
+      }
     } catch (e) {
       debugPrint('Error fetching tracking data: $e');
     } finally {
+      _isFetching = false;
       if (showSpinner && mounted) setState(() => _isLoading = false);
+      _scheduleNextPoll();
     }
   }
 
@@ -241,6 +393,63 @@ class _TrackingPageState extends State<TrackingPage> {
               _sendAction(
                 ApiService.turnOffBuzzer,
                 'Alarm kecelakaan & buzzer dimatikan pada ESP32',
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showMoved40mAlertDialog(double distM) async {
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: const Row(
+          children: [
+            Icon(
+              Icons.notifications_active_rounded,
+              color: AppColors.danger,
+              size: 28,
+            ),
+            SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'ALARM! MOTOR DIGESER!',
+                style: TextStyle(
+                  color: AppColors.danger,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 16,
+                ),
+              ),
+            ),
+          ],
+        ),
+        content: Text(
+          '${widget.vehicle.name} (${widget.vehicle.plate}) bergeser sejauh ${distM.toStringAsFixed(0)} meter dari titik parkir (melewati batas 40 meter) dan alarm GPS menyala!\n\n'
+          'Lokasi terkini: $_currentAddress',
+          style: const TextStyle(fontSize: 13, height: 1.4),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Tutup'),
+          ),
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.danger,
+              foregroundColor: Colors.white,
+            ),
+            icon: const Icon(Icons.volume_off_rounded, size: 16),
+            label: const Text('Matikan Alarm'),
+            onPressed: () {
+              Navigator.pop(ctx);
+              _sendAction(
+                ApiService.turnOffBuzzer,
+                'Alarm anti-geser & buzzer dimatikan pada ESP32',
               );
             },
           ),
@@ -379,7 +588,15 @@ class _TrackingPageState extends State<TrackingPage> {
 
   @override
   Widget build(BuildContext context) {
-    final LatLng latestPoint = _route.isNotEmpty ? _route.last : jogjaDefault;
+    final bool isWideScreen = MediaQuery.sizeOf(context).width >= 720;
+    final LatLng latestPoint =
+        _animatedPoint ?? (_route.isNotEmpty ? _route.last : jogjaDefault);
+    final List<LatLng> liveRoutePoints = _route.length > 1
+        ? <LatLng>[
+            ..._route.sublist(0, _route.length - 1),
+            latestPoint,
+          ]
+        : List<LatLng>.of(_route);
 
     final double speedKmh = (_telemetry['speedKmh'] as num?)?.toDouble() ?? 0.0;
     final double tripDistKm =
@@ -402,15 +619,29 @@ class _TrackingPageState extends State<TrackingPage> {
     final double parkLng = (_telemetry['parkLng'] as num?)?.toDouble() ?? 0.0;
     final double parkingDistM =
         (_telemetry['parkingDistM'] as num?)?.toDouble() ?? 0.0;
+    final bool moved40m = theftAlert || parkingDistM >= 40.0;
     final bool mpuOk = _telemetry['mpuOk'] == true;
     final bool crashAlert = _telemetry['crashAlert'] == true;
     final double impactG = (_telemetry['impactG'] as num?)?.toDouble() ?? 0.0;
     final double tiltDeg = (_telemetry['tiltDeg'] as num?)?.toDouble() ?? 0.0;
+    final bool shakeAlert = BackgroundAlertService.evaluateShake(
+      isOnline: isOnline,
+      crashAlert: crashAlert,
+      impactG: impactG,
+      tiltDeg: tiltDeg,
+      speedKmh: speedKmh,
+      mpuOk: mpuOk,
+      serverShakeFlag: _telemetry['shakeAlert'] == true,
+    );
     final bool buzzerOn = _telemetry['buzzerOn'] == true;
     final double oilProgress = (oilKm / oilLimitKm).clamp(0.0, 1.0);
     final double remainKm = oilLimitKm - oilKm;
-    final bool hasAnyAlert =
-        crashAlert || theftAlert || overspeed || oilAlert || buzzerOn;
+    final bool hasAnyAlert = crashAlert ||
+        moved40m ||
+        shakeAlert ||
+        overspeed ||
+        oilAlert ||
+        buzzerOn;
 
     return Scaffold(
       appBar: AppBar(
@@ -436,11 +667,25 @@ class _TrackingPageState extends State<TrackingPage> {
                       strokeWidth: 2,
                     ),
                   )
-                : const Icon(Icons.my_location_rounded),
-            tooltip: 'Pusatkan ke Posisi GPS',
-            onPressed: _isLoading
-                ? null
-                : () => _fetchLiveTracking(showSpinner: true),
+                : Icon(
+                    _followLive
+                        ? Icons.gps_fixed_rounded
+                        : Icons.gps_not_fixed_rounded,
+                  ),
+            tooltip: _followLive
+                ? 'Kamera Mengikuti Live GPS'
+                : 'Kunci Kamera ke Live GPS',
+            onPressed: () {
+              setState(() => _followLive = true);
+              if (_isMapReady) {
+                final zoom = _mapController.camera.zoom;
+                _mapController.move(
+                  latestPoint,
+                  zoom < 15.5 ? _defaultLiveZoom : zoom,
+                );
+              }
+              _fetchLiveTracking(showSpinner: true);
+            },
           ),
         ],
       ),
@@ -450,18 +695,63 @@ class _TrackingPageState extends State<TrackingPage> {
             mapController: _mapController,
             options: MapOptions(
               initialCenter: latestPoint,
-              initialZoom: 15.0,
+              initialZoom: _defaultLiveZoom,
+              maxZoom: 19.5,
+              minZoom: 4.0,
+              onMapReady: () {
+                _isMapReady = true;
+                if (_route.isNotEmpty || _animatedPoint != null) {
+                  _mapController.move(latestPoint, _defaultLiveZoom);
+                }
+              },
+              onPositionChanged: (camera, hasGesture) {
+                if (hasGesture && _followLive && mounted) {
+                  setState(() => _followLive = false);
+                }
+              },
             ),
             children: [
               TileLayer(
-                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                urlTemplate: _isSatelliteMap
+                    ? 'https://mt{s}.google.com/vt/lyrs=y&hl=id&x={x}&y={y}&z={z}'
+                    : 'https://mt{s}.google.com/vt/lyrs=m&hl=id&x={x}&y={y}&z={z}',
+                subdomains: const ['0', '1', '2', '3'],
+                maxZoom: 20,
                 userAgentPackageName: 'com.example.jejakku_demo',
               ),
-              if (_route.length > 1)
+              CircleLayer(
+                circles: [
+                  if (parkingMode && (parkLat != 0 || parkLng != 0))
+                    CircleMarker(
+                      point: LatLng(parkLat, parkLng),
+                      radius: 40,
+                      useRadiusInMeter: true,
+                      color: (moved40m ? AppColors.danger : AppColors.warning)
+                          .withValues(alpha: 0.16),
+                      borderColor:
+                          moved40m ? AppColors.danger : AppColors.warning,
+                      borderStrokeWidth: 2,
+                    ),
+                  CircleMarker(
+                    point: latestPoint,
+                    radius: 18,
+                    color: ((crashAlert || moved40m || buzzerOn)
+                            ? AppColors.danger
+                            : AppColors.primary)
+                        .withValues(alpha: 0.18),
+                    borderColor: ((crashAlert || moved40m || buzzerOn)
+                            ? AppColors.danger
+                            : AppColors.primary)
+                        .withValues(alpha: 0.45),
+                    borderStrokeWidth: 1.5,
+                  ),
+                ],
+              ),
+              if (liveRoutePoints.length > 1)
                 PolylineLayer(
                   polylines: [
                     Polyline(
-                      points: _route,
+                      points: liveRoutePoints,
                       strokeWidth: 5,
                       color: AppColors.primary,
                     ),
@@ -471,12 +761,14 @@ class _TrackingPageState extends State<TrackingPage> {
                 markers: [
                   if (parkingMode && (parkLat != 0 || parkLng != 0))
                     Marker(
+                      key: ValueKey('park_${parkLat}_$parkLng'),
                       point: LatLng(parkLat, parkLng),
                       width: 36,
                       height: 36,
                       child: Container(
                         decoration: BoxDecoration(
-                          color: theftAlert ? AppColors.danger : AppColors.warning,
+                          color:
+                              moved40m ? AppColors.danger : AppColors.warning,
                           shape: BoxShape.circle,
                           border: Border.all(color: Colors.white, width: 2),
                         ),
@@ -488,6 +780,9 @@ class _TrackingPageState extends State<TrackingPage> {
                       ),
                     ),
                   Marker(
+                    key: ValueKey(
+                      'veh_${latestPoint.latitude.toStringAsFixed(6)}_${latestPoint.longitude.toStringAsFixed(6)}',
+                    ),
                     point: latestPoint,
                     width: 150,
                     height: 90,
@@ -543,24 +838,361 @@ class _TrackingPageState extends State<TrackingPage> {
                   ),
                 ],
               ),
-              RichAttributionWidget(
+              const RichAttributionWidget(
                 attributions: [
-                  TextSourceAttribution('OpenStreetMap contributors'),
+                  TextSourceAttribution('Data Peta © Google Maps'),
                 ],
               ),
             ],
           ),
 
-          // PANEL TELEMETRI + ODOMETER 2000 KM + KONTROL BUZZER
+          Positioned(
+            top: 10,
+            left: 12,
+            right: isWideScreen ? null : 12,
+            width: isWideScreen ? 460 : null,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.96),
+                    borderRadius: BorderRadius.circular(14),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.12),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: ApiService.useLocalDatabase
+                              ? AppColors.warning
+                              : (gpsFix
+                                  ? AppColors.success
+                                  : (isOnline
+                                      ? AppColors.warning
+                                      : AppColors.danger)),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              ApiService.useLocalDatabase
+                                  ? 'MODE OFFLINE HP (Data Statis)'
+                                  : (gpsFix
+                                      ? 'LIVE GPS AKTIF • $sats SAT'
+                                      : (isOnline
+                                          ? 'ESP32 ONLINE • Cari Satelit ($sats SAT)'
+                                          : 'MENUNGGU DATA ESP32')),
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w900,
+                                color: ApiService.useLocalDatabase
+                                    ? AppColors.warning
+                                    : (gpsFix
+                                        ? AppColors.primary
+                                        : (isOnline
+                                            ? AppColors.warning
+                                            : AppColors.danger)),
+                              ),
+                            ),
+                            const SizedBox(height: 1),
+                            Text(
+                              '${latestPoint.latitude.toStringAsFixed(6)}, ${latestPoint.longitude.toStringAsFixed(6)}'
+                              '${_lastPollSuccessAt != null ? ' • ${_lastPollSuccessAt!.hour.toString().padLeft(2, '0')}:${_lastPollSuccessAt!.minute.toString().padLeft(2, '0')}:${_lastPollSuccessAt!.second.toString().padLeft(2, '0')}' : ''}',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textSecondary,
+                                fontFeatures: [FontFeature.tabularFigures()],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (ApiService.useLocalDatabase)
+                        SizedBox(
+                          height: 44,
+                          child: TextButton(
+                            style: TextButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                              ),
+                              minimumSize: const Size(44, 44),
+                              shape: RoundedRectangleBorder(
+                                borderRadius:
+                                    BorderRadius.circular(AppRadii.md),
+                              ),
+                            ),
+                            onPressed: () {
+                              setState(() {
+                                ApiService.useLocalDatabase = false;
+                                _followLive = true;
+                              });
+                              _fetchLiveTracking(showSpinner: true);
+                            },
+                            child: const Text(
+                              'Hubungkan Live',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        )
+                      else
+                        Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(AppRadii.md),
+                            onTap: () {
+                              setState(() => _followLive = !_followLive);
+                              if (_followLive && _isMapReady) {
+                                final zoom = _mapController.camera.zoom;
+                                _mapController.move(
+                                  latestPoint,
+                                  zoom < 15.5 ? _defaultLiveZoom : zoom,
+                                );
+                              }
+                            },
+                            child: Container(
+                              constraints: const BoxConstraints(
+                                minWidth: 44,
+                                minHeight: 44,
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 11,
+                              ),
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: _followLive
+                                    ? AppColors.primary
+                                    : AppColors.primaryLight,
+                                borderRadius:
+                                    BorderRadius.circular(AppRadii.md),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    _followLive
+                                        ? Icons.my_location_rounded
+                                        : Icons.pan_tool_alt_rounded,
+                                    size: 14,
+                                    color: _followLive
+                                        ? Colors.white
+                                        : AppColors.primaryDark,
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    _followLive ? 'Auto-Follow' : 'Ikuti Live',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                      color: _followLive
+                                          ? Colors.white
+                                          : AppColors.primaryDark,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                if (!ApiService.useLocalDatabase && isOnline && !gpsFix) ...[
+                  const SizedBox(height: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 11,
+                      vertical: 7,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.warningLight.withValues(alpha: 0.96),
+                      borderRadius: BorderRadius.circular(AppRadii.md),
+                      border: Border.all(color: AppColors.warning),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.satellite_alt_rounded,
+                          size: 16,
+                          color: AppColors.warning,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            _route.isEmpty
+                                ? 'Modul GPS belum mengunci satelit ($sats SAT). Titik di peta masih posisi default. Arahkan antena GPS ke langit terbuka hingga LED GPS berkedip.'
+                                : 'Sinyal satelit GPS lemah ($sats SAT). Menampilkan titik terakhir hingga GPS kembali mengunci satelit.',
+                            style: const TextStyle(
+                              fontSize: 10.8,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF92400E),
+                              height: 1.3,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.white.withValues(alpha: 0.96),
+                          foregroundColor: AppColors.primaryDark,
+                          minimumSize: const Size(44, 44),
+                          elevation: 1,
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(AppRadii.md),
+                          ),
+                        ),
+                        icon: Icon(
+                          _isSatelliteMap
+                              ? Icons.map_outlined
+                              : Icons.satellite_outlined,
+                          size: 16,
+                        ),
+                        label: Text(
+                          _isSatelliteMap ? 'Peta Jalan' : 'Satelit',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        onPressed: () {
+                          setState(() => _isSatelliteMap = !_isSatelliteMap);
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.white.withValues(alpha: 0.96),
+                          foregroundColor: AppColors.primaryDark,
+                          minimumSize: const Size(44, 44),
+                          elevation: 1,
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(AppRadii.md),
+                          ),
+                        ),
+                        icon: const Icon(Icons.open_in_new_rounded, size: 15),
+                        label: const Text(
+                          'Google Maps',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        onPressed: () async {
+                          final ok = await GoogleMapsLauncher.openLocation(
+                            lat: latestPoint.latitude,
+                            lng: latestPoint.longitude,
+                            label:
+                                '${widget.vehicle.name} (${widget.vehicle.plate})',
+                            navigate: false,
+                          );
+                          if (!context.mounted || ok) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Gagal membuka aplikasi Google Maps.',
+                              ),
+                              backgroundColor: AppColors.danger,
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primary,
+                          foregroundColor: Colors.white,
+                          minimumSize: const Size(44, 44),
+                          elevation: 1,
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(AppRadii.md),
+                          ),
+                        ),
+                        icon: const Icon(Icons.directions_rounded, size: 16),
+                        label: const Text(
+                          'Rute Motor',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        onPressed: () async {
+                          final ok = await GoogleMapsLauncher.openLocation(
+                            lat: latestPoint.latitude,
+                            lng: latestPoint.longitude,
+                            label:
+                                '${widget.vehicle.name} (${widget.vehicle.plate})',
+                            navigate: true,
+                          );
+                          if (!context.mounted || ok) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Gagal membuka rute navigasi Google Maps.',
+                              ),
+                              backgroundColor: AppColors.danger,
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+
           Positioned(
             left: 12,
-            right: 12,
+            right: isWideScreen ? null : 12,
+            width: isWideScreen ? 460 : null,
             bottom: 14,
             child: Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(AppRadii.lg),
                 border: Border.all(
                   color: hasAnyAlert ? AppColors.danger : Colors.transparent,
                   width: 2,
@@ -628,15 +1260,17 @@ class _TrackingPageState extends State<TrackingPage> {
                               ],
                             )
                           : Text(
-                              theftAlert
-                                  ? 'ANTI-MALING AKTIF! Motor bergeser ${parkingDistM.toStringAsFixed(0)} m dari titik parkir!'
-                                  : (overspeed
-                                      ? 'OVERSPEED! ${speedKmh.toStringAsFixed(1)} km/j melebihi batas ${speedLimitKmh.toStringAsFixed(0)} km/j!'
-                                      : (oilAlert
-                                          ? (buzzerOn
-                                              ? 'BUZZER AKTIF! Sudah 2.000 km — Waktunya ganti oli!'
-                                              : 'Pengingat: Sudah mencapai 2.000 km (Ganti Oli)')
-                                          : 'TES BUZZER AKTIF — Tekan Matikan Buzzer untuk berhenti')),
+                              moved40m
+                                  ? 'ALARM AKTIF! Motor digeser ${(parkingDistM >= 40 ? parkingDistM : 40).toStringAsFixed(0)} m (batas 40m)!'
+                                  : (shakeAlert
+                                      ? 'GUNCANGAN TERDETEKSI! ${BackgroundAlertService.describeTrigger(impactG: impactG, tiltDeg: tiltDeg, speedKmh: speedKmh)}'
+                                      : (overspeed
+                                          ? 'OVERSPEED! ${speedKmh.toStringAsFixed(1)} km/j melebihi batas ${speedLimitKmh.toStringAsFixed(0)} km/j!'
+                                          : (oilAlert
+                                              ? (buzzerOn
+                                                  ? 'BUZZER AKTIF! Sudah 2.000 km, waktunya ganti oli!'
+                                                  : 'Pengingat: Sudah mencapai 2.000 km (Ganti Oli)')
+                                              : 'TES BUZZER AKTIF: Tekan Matikan Buzzer untuk berhenti'))),
                               style: const TextStyle(
                                 color: AppColors.danger,
                                 fontSize: 12,
@@ -677,80 +1311,125 @@ class _TrackingPageState extends State<TrackingPage> {
 
                   const SizedBox(height: 8),
 
-                  // Status Sensor Kecelakaan (GY-521 MPU6050: G-Force & Sudut Miring)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 7,
-                    ),
-                    decoration: BoxDecoration(
-                      color: crashAlert
-                          ? const Color(0xFFFDECEC)
-                          : AppColors.background,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: crashAlert
-                            ? AppColors.danger
-                            : Colors.transparent,
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          crashAlert
-                              ? Icons.warning_amber_rounded
-                              : Icons.sensors_rounded,
-                          size: 16,
+                  // Baris Sensor MPU6050 (ketuk untuk mengatur sensitivitas guncangan)
+                  Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(AppRadii.md),
+                      onTap: () {
+                        final liveVehicle = widget.vehicle.copyWith(
+                          status: isOnline
+                              ? (gpsFix ? 'connected' : 'searching')
+                              : widget.vehicle.status,
+                          telemetry: _telemetry.isNotEmpty
+                              ? Map<String, dynamic>.from(_telemetry)
+                              : widget.vehicle.telemetry,
+                        );
+                        showShakeSensitivitySheet(
+                          context,
+                          vehicle: liveVehicle,
+                          onUpdated: () {
+                            if (mounted) setState(() {});
+                          },
+                        );
+                      },
+                      child: Container(
+                        constraints: const BoxConstraints(minHeight: 44),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
                           color: crashAlert
-                              ? AppColors.danger
-                              : (mpuOk
-                                  ? AppColors.primary
-                                  : AppColors.textMuted),
-                        ),
-                        const SizedBox(width: 7),
-                        Expanded(
-                          child: Text(
-                            'MPU6050 • ${impactG.toStringAsFixed(2)} G • Miring ${tiltDeg.toStringAsFixed(1)}°',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
-                              color: crashAlert
-                                  ? AppColors.danger
-                                  : AppColors.textPrimary,
-                            ),
-                            overflow: TextOverflow.ellipsis,
+                              ? AppColors.dangerLight
+                              : (shakeAlert
+                                  ? AppColors.warningLight
+                                  : AppColors.background),
+                          borderRadius: BorderRadius.circular(AppRadii.md),
+                          border: Border.all(
+                            color: crashAlert
+                                ? AppColors.danger
+                                : (shakeAlert
+                                    ? AppColors.warning
+                                    : const Color(0xFFD2DCE2)),
                           ),
                         ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: (crashAlert
-                                    ? AppColors.danger
-                                    : (mpuOk
-                                        ? AppColors.success
-                                        : AppColors.textMuted))
-                                .withValues(alpha: 0.16),
-                            borderRadius: BorderRadius.circular(99),
-                          ),
-                          child: Text(
-                            crashAlert
-                                ? 'KECELAKAAN'
-                                : (mpuOk ? 'Aktif' : 'Offline'),
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w800,
+                        child: Row(
+                          children: [
+                            Icon(
+                              crashAlert
+                                  ? Icons.warning_amber_rounded
+                                  : Icons.sensors_rounded,
+                              size: 16,
                               color: crashAlert
                                   ? AppColors.danger
                                   : (mpuOk
-                                      ? AppColors.success
+                                      ? AppColors.primaryDark
                                       : AppColors.textMuted),
                             ),
-                          ),
+                            const SizedBox(width: 7),
+                            Expanded(
+                              child: Text(
+                                'MPU6050 • ${impactG.toStringAsFixed(2)} G • ${BackgroundAlertService.effectiveTiltDeg(tiltDeg).toStringAsFixed(1)}° (Batas ${BackgroundAlertService.currentThresholdG.toStringAsFixed(2)}G / ${BackgroundAlertService.currentTiltDeg.toStringAsFixed(0)}°)',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: crashAlert
+                                      ? AppColors.danger
+                                      : AppColors.textPrimary,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: (crashAlert
+                                        ? AppColors.danger
+                                        : (shakeAlert
+                                            ? AppColors.warning
+                                            : (mpuOk
+                                                ? AppColors.success
+                                                : AppColors.textMuted)))
+                                    .withValues(alpha: 0.16),
+                                borderRadius:
+                                    BorderRadius.circular(AppRadii.sm),
+                              ),
+                              child: Text(
+                                crashAlert
+                                    ? 'KECELAKAAN'
+                                    : (shakeAlert
+                                        ? 'GUNCANGAN'
+                                        : (mpuOk ? 'Aktif' : 'Siaga')),
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                  color: crashAlert
+                                      ? AppColors.danger
+                                      : (shakeAlert
+                                          ? AppColors.warning
+                                          : (mpuOk
+                                              ? AppColors.success
+                                              : AppColors.textMuted)),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            const Icon(
+                              Icons.tune_rounded,
+                              size: 16,
+                              color: AppColors.primaryDark,
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
                   ),
 
@@ -809,17 +1488,18 @@ class _TrackingPageState extends State<TrackingPage> {
                                 ? (theftAlert
                                     ? AppColors.danger
                                     : AppColors.warning)
-                                : const Color(0xFFE8F4F6),
+                                : AppColors.primaryLight,
                             foregroundColor: parkingMode
                                 ? Colors.white
-                                : AppColors.primary,
+                                : AppColors.primaryDark,
+                            minimumSize: const Size(44, 44),
                             elevation: 0,
                             padding: const EdgeInsets.symmetric(
-                              vertical: 8,
-                              horizontal: 4,
+                              vertical: 10,
+                              horizontal: 6,
                             ),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(AppRadii.md),
                             ),
                           ),
                           icon: Icon(
@@ -885,19 +1565,20 @@ class _TrackingPageState extends State<TrackingPage> {
                           style: ElevatedButton.styleFrom(
                             backgroundColor: _isFindingBike
                                 ? AppColors.warning
-                                : const Color(0xFFE8F4F6),
+                                : AppColors.primaryLight,
                             foregroundColor: _isFindingBike
                                 ? Colors.white
-                                : AppColors.primary,
+                                : AppColors.primaryDark,
                             disabledBackgroundColor: AppColors.warning,
                             disabledForegroundColor: Colors.white,
+                            minimumSize: const Size(44, 44),
                             elevation: 0,
                             padding: const EdgeInsets.symmetric(
-                              vertical: 8,
-                              horizontal: 4,
+                              vertical: 10,
+                              horizontal: 6,
                             ),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(AppRadii.md),
                             ),
                           ),
                           icon: const Icon(Icons.campaign_rounded, size: 15),
@@ -952,17 +1633,18 @@ class _TrackingPageState extends State<TrackingPage> {
                           style: ElevatedButton.styleFrom(
                             backgroundColor: overspeed
                                 ? AppColors.danger
-                                : const Color(0xFFE8F4F6),
+                                : AppColors.primaryLight,
                             foregroundColor: overspeed
                                 ? Colors.white
-                                : AppColors.primary,
+                                : AppColors.primaryDark,
+                            minimumSize: const Size(44, 44),
                             elevation: 0,
                             padding: const EdgeInsets.symmetric(
-                              vertical: 8,
-                              horizontal: 4,
+                              vertical: 10,
+                              horizontal: 6,
                             ),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(AppRadii.md),
                             ),
                           ),
                           icon: const Icon(Icons.speed_rounded, size: 15),
@@ -990,9 +1672,10 @@ class _TrackingPageState extends State<TrackingPage> {
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColors.danger,
                             foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            minimumSize: const Size(44, 46),
+                            padding: const EdgeInsets.symmetric(vertical: 11),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(AppRadii.md),
                             ),
                           ),
                           icon: const Icon(Icons.volume_off_rounded, size: 18),
@@ -1015,9 +1698,10 @@ class _TrackingPageState extends State<TrackingPage> {
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColors.primary,
                             foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            minimumSize: const Size(44, 46),
+                            padding: const EdgeInsets.symmetric(vertical: 11),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(AppRadii.md),
                             ),
                           ),
                           icon: const Icon(Icons.build_circle_outlined, size: 18),
@@ -1066,13 +1750,14 @@ class _TrackingPageState extends State<TrackingPage> {
 
                   const SizedBox(height: 6),
 
-                  // [TOMBOL TES SEMENTARA — HAPUS ROW INI SAAT PRODUKSI 100%]
+                  // Kontrol uji cepat simulasi jarak servis oli dan buzzer
                   Row(
                     children: [
                       Expanded(
                         child: OutlinedButton(
                           style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 6),
+                            minimumSize: const Size(44, 44),
+                            padding: const EdgeInsets.symmetric(vertical: 8),
                             side: const BorderSide(color: AppColors.primary),
                           ),
                           onPressed: () => _sendAction(
@@ -1081,7 +1766,10 @@ class _TrackingPageState extends State<TrackingPage> {
                           ),
                           child: const Text(
                             'Simulasi 2000km',
-                            style: TextStyle(fontSize: 11),
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ),
@@ -1089,7 +1777,8 @@ class _TrackingPageState extends State<TrackingPage> {
                       Expanded(
                         child: OutlinedButton(
                           style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 6),
+                            minimumSize: const Size(44, 44),
+                            padding: const EdgeInsets.symmetric(vertical: 8),
                             side: const BorderSide(color: AppColors.primary),
                           ),
                           onPressed: () => _sendAction(
@@ -1098,7 +1787,10 @@ class _TrackingPageState extends State<TrackingPage> {
                           ),
                           child: const Text(
                             'Tes Buzzer',
-                            style: TextStyle(fontSize: 11),
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ),
@@ -1167,6 +1859,7 @@ class _TrackingPageState extends State<TrackingPage> {
               fontSize: 13,
               fontWeight: FontWeight.w800,
               color: valColor,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
             overflow: TextOverflow.ellipsis,
           ),

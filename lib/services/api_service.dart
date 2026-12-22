@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../models/vehicle_model.dart';
+import 'background_alert_service.dart';
 
 class ApiService {
   // Mode Server Backend JEJAKKU (DEMO) agar langsung menerima data live dari ESP32
@@ -23,15 +23,15 @@ class ApiService {
   static String? token;
   static Map<String, dynamic>? currentUser;
 
-  // Helper Header
+  // Header dengan pencegahan cache agar koordinat selalu real-time
   static Map<String, String> get _headers => {
         'Content-Type': 'application/json',
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+        'Pragma': 'no-cache',
         if (token != null) 'Authorization': 'Bearer $token',
       };
 
-  // ===========================================================================
-  // DATABASE LOKAL HP (IN-APP STORAGE UNTUK PROTOTYPE & PRESENTASI)
-  // ===========================================================================
+  // Penyimpanan dalam memori untuk mode prototipe mandiri tanpa koneksi server
 
   static final List<Map<String, dynamic>> _localUsers = [
     {
@@ -147,11 +147,6 @@ class ApiService {
     return Exception('$action gagal: $e');
   }
 
-  // ===========================================================================
-  // AUTHENTICATION
-  // ===========================================================================
-
-  // POST /api/auth/login
   static Future<Map<String, dynamic>> login({
     required String username,
     required String password,
@@ -202,6 +197,7 @@ class ApiService {
       if (response.statusCode == 200 && data['success'] == true) {
         token = data['token'] as String?;
         currentUser = data['user'] as Map<String, dynamic>?;
+        BackgroundAlertService.syncConfig(baseUrl: baseUrl, token: token);
         return data;
       } else {
         throw Exception(
@@ -212,7 +208,6 @@ class ApiService {
     }
   }
 
-  // POST /api/auth/register
   static Future<Map<String, dynamic>> register({
     required String username,
     required String email,
@@ -272,7 +267,6 @@ class ApiService {
     }
   }
 
-  // PUT /api/user/profile
   static Future<Map<String, dynamic>> updateProfile({
     required String name,
     required String email,
@@ -335,11 +329,6 @@ class ApiService {
     }
   }
 
-  // ===========================================================================
-  // VEHICLE MANAGEMENT
-  // ===========================================================================
-
-  // GET /api/vehicles
   static Future<List<VehicleModel>> getVehicles() async {
     if (useLocalDatabase) {
       await Future<void>.delayed(const Duration(milliseconds: 200));
@@ -347,13 +336,20 @@ class ApiService {
     }
 
     try {
-      final url = Uri.parse('$baseUrl/api/vehicles');
-      final response =
+      final ts = DateTime.now().millisecondsSinceEpoch;
+      final url = Uri.parse('$baseUrl/api/vehicles?_t=$ts');
+      var response =
           await http.get(url, headers: _headers).timeout(requestTimeout);
+      if (response.statusCode == 401 && token != null) {
+        token = null;
+        response =
+            await http.get(url, headers: _headers).timeout(requestTimeout);
+      }
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body) as Map<String, dynamic>;
         if (data['success'] == true && data['vehicles'] is List) {
+          BackgroundAlertService.syncConfig(baseUrl: baseUrl, token: token);
           return (data['vehicles'] as List)
               .map((item) => VehicleModel.fromJson(item as Map<String, dynamic>))
               .toList();
@@ -365,7 +361,6 @@ class ApiService {
     }
   }
 
-  // POST /api/vehicles
   static Future<VehicleModel> addVehicle({
     required String name,
     required String plate,
@@ -438,7 +433,6 @@ class ApiService {
     }
   }
 
-  // DELETE /api/vehicles/:id
   static Future<bool> deleteVehicle(int id) async {
     if (useLocalDatabase) {
       await Future<void>.delayed(const Duration(milliseconds: 200));
@@ -462,11 +456,6 @@ class ApiService {
     }
   }
 
-  // ===========================================================================
-  // GPS TRACKING
-  // ===========================================================================
-
-  // GET /api/positions/:vehicleId
   static Future<Map<String, dynamic>?> getLatestPosition(int vehicleId) async {
     if (useLocalDatabase) {
       final history = _localPositions[vehicleId];
@@ -477,9 +466,15 @@ class ApiService {
     }
 
     try {
-      final url = Uri.parse('$baseUrl/api/positions/$vehicleId');
-      final response =
+      final ts = DateTime.now().millisecondsSinceEpoch;
+      final url = Uri.parse('$baseUrl/api/positions/$vehicleId?_t=$ts');
+      var response =
           await http.get(url, headers: _headers).timeout(requestTimeout);
+      if (response.statusCode == 401 && token != null) {
+        token = null;
+        response =
+            await http.get(url, headers: _headers).timeout(requestTimeout);
+      }
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body) as Map<String, dynamic>;
@@ -494,7 +489,6 @@ class ApiService {
     }
   }
 
-  // GET /api/positions/:vehicleId/history
   static Future<List<Map<String, dynamic>>> getPositionHistory(
     int vehicleId, {
     int limit = 50,
@@ -509,10 +503,17 @@ class ApiService {
     }
 
     try {
-      final url =
-          Uri.parse('$baseUrl/api/positions/$vehicleId/history?limit=$limit');
-      final response =
+      final ts = DateTime.now().millisecondsSinceEpoch;
+      final url = Uri.parse(
+        '$baseUrl/api/positions/$vehicleId/history?limit=$limit&_t=$ts',
+      );
+      var response =
           await http.get(url, headers: _headers).timeout(requestTimeout);
+      if (response.statusCode == 401 && token != null) {
+        token = null;
+        response =
+            await http.get(url, headers: _headers).timeout(requestTimeout);
+      }
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body) as Map<String, dynamic>;
@@ -529,7 +530,6 @@ class ApiService {
     }
   }
 
-  // POST /api/positions
   static Future<bool> updatePosition({
     required int vehicleId,
     required double lat,
@@ -585,10 +585,7 @@ class ApiService {
     }
   }
 
-  // ===========================================================================
-  // KONTROL ESP32 (BUZZER & SERVIS OLI 2000 KM) — JEJAKKU (DEMO)
-  // ===========================================================================
-
+  // Kirim perintah kontrol IoT ke perangkat ESP32 melalui antrean server
   static Future<bool> _sendVehicleControl(int vehicleId, String action,
       [Map<String, dynamic>? body]) async {
     if (useLocalDatabase) return true;
@@ -610,24 +607,39 @@ class ApiService {
 
   static Future<Map<String, dynamic>?> getTrackingBundle(
     int vehicleId, {
-    int limit = 200,
+    int limit = 150,
   }) async {
     if (useLocalDatabase) {
       final hist = await getPositionHistory(vehicleId, limit: limit);
       return {'history': hist, 'telemetry': <String, dynamic>{}};
     }
     try {
-      final url =
-          Uri.parse('$baseUrl/api/positions/$vehicleId/history?limit=$limit');
-      final response =
+      final ts = DateTime.now().millisecondsSinceEpoch;
+      final url = Uri.parse(
+        '$baseUrl/api/positions/$vehicleId/history?limit=$limit&_t=$ts',
+      );
+      var response =
           await http.get(url, headers: _headers).timeout(requestTimeout);
+      if (response.statusCode == 401 && token != null) {
+        token = null;
+        response =
+            await http.get(url, headers: _headers).timeout(requestTimeout);
+      }
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body) as Map<String, dynamic>;
         if (data['success'] == true) {
+          final history = (data['history'] as List? ?? [])
+              .map((e) => e as Map<String, dynamic>)
+              .toList();
+          if (history.isEmpty) {
+            final lastPos = data['lastPosition'] as Map<String, dynamic>? ??
+                await getLatestPosition(vehicleId);
+            if (lastPos != null) {
+              history.add(lastPos);
+            }
+          }
           return {
-            'history': (data['history'] as List? ?? [])
-                .map((e) => e as Map<String, dynamic>)
-                .toList(),
+            'history': history,
             'telemetry':
                 (data['telemetry'] as Map<String, dynamic>?) ?? <String, dynamic>{},
           };
@@ -663,6 +675,61 @@ class ApiService {
 
   static Future<bool> simulateOil2000Km(int vehicleId, {double km = 2000}) =>
       _sendVehicleControl(vehicleId, 'simulate-oil', {'km': km});
+
+  static Future<bool> setShakeSensitivity(
+    int vehicleId, {
+    required double thresholdG,
+    required double tiltDeg,
+    double? zeroTiltDeg,
+  }) {
+    final payload = <String, dynamic>{
+      'thresholdG': thresholdG,
+      'tiltDeg': tiltDeg,
+    };
+    if (zeroTiltDeg != null) {
+      payload['zeroTiltDeg'] = zeroTiltDeg;
+    }
+    return _sendVehicleControl(
+      vehicleId,
+      'shake-sensitivity',
+      payload,
+    );
+  }
+
+  static Future<bool> simulateShake(
+    int vehicleId, {
+    double impactG = 1.68,
+    double tiltDeg = 19.5,
+  }) =>
+      _sendVehicleControl(
+        vehicleId,
+        'simulate-shake',
+        {'impactG': impactG, 'tiltDeg': tiltDeg},
+      );
+
+  static Future<bool> simulateMove40m(
+    int vehicleId, {
+    double distanceM = 42.0,
+  }) =>
+      _sendVehicleControl(
+        vehicleId,
+        'simulate-move',
+        {'distanceM': distanceM},
+      );
+
+  static bool resetLocalPassword({
+    required String username,
+    required String newPassword,
+  }) {
+    final cleanUser = username.trim().toLowerCase();
+    for (final u in _localUsers) {
+      if (u['username'].toString().toLowerCase() == cleanUser) {
+        u['password'] = newPassword;
+        return true;
+      }
+    }
+    return false;
+  }
 
   static Future<bool> clearPositionHistory(int vehicleId) async {
     if (useLocalDatabase) {

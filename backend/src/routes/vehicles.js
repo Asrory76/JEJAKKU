@@ -20,6 +20,9 @@ router.post('/:id/reset-oil', vehicleController.queueResetOil);
 router.post('/:id/reset-odo', vehicleController.queueResetOdo);
 router.post('/:id/reset-trip', vehicleController.queueResetTrip);
 router.post('/:id/simulate-oil', vehicleController.queueSimulateOil);
+router.post('/:id/shake-sensitivity', vehicleController.queueShakeSensitivity);
+router.post('/:id/simulate-shake', vehicleController.queueSimulateShake);
+router.post('/:id/simulate-move', vehicleController.queueSimulateMove);
 router.delete('/:id/history', vehicleController.clearHistory);
 
 module.exports = router;

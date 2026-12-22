@@ -157,6 +157,7 @@ async function queueBuzzerOff(req, res, next) {
       patch.parking_mode = false;
       patch.parking_dist_m = 0;
     }
+    store.clearShake(req.params.id);
     await store.applyVehiclePatch(req.params.id, patch);
     return res.json({ success: true, message: 'Perintah MATIKAN BUZZER dikirim ke ESP32' });
   } catch (error) {
@@ -182,7 +183,15 @@ async function queueParkingMode(req, res, next) {
       cmd_parking_mode: enabled ? 1 : 0,
       parking_mode: enabled
     };
-    if (!enabled) {
+    if (enabled) {
+      const latestPos = await store.getLatestPosition(req.params.id);
+      if (latestPos && (Number(latestPos.lat) !== 0 || Number(latestPos.lng) !== 0)) {
+        patch.park_lat = Number(latestPos.lat);
+        patch.park_lng = Number(latestPos.lng);
+      }
+      patch.parking_dist_m = 0;
+      patch.theft_alert = false;
+    } else {
       patch.theft_alert = false;
       patch.parking_dist_m = 0;
     }
@@ -191,8 +200,8 @@ async function queueParkingMode(req, res, next) {
       success: true,
       parkingMode: enabled,
       message: enabled
-        ? 'Kunci Parkir (Anti-Maling) DIAKTIFKAN pada ESP32'
-        : 'Kunci Parkir DIMATIKAN pada ESP32'
+        ? 'Alarm Anti-Geser (Radius 40m) DIAKTIFKAN pada ESP32'
+        : 'Alarm Anti-Geser (Radius 40m) DIMATIKAN pada ESP32'
     });
   } catch (error) {
     next(error);
@@ -301,6 +310,79 @@ async function queueSimulateOil(req, res, next) {
   }
 }
 
+async function queueShakeSensitivity(req, res, next) {
+  try {
+    const rawG = parseFloat(req.body?.thresholdG);
+    const rawTilt = parseFloat(req.body?.tiltDeg);
+    const rawZeroTilt = parseFloat(req.body?.zeroTiltDeg);
+    const cfg = store.setShakeConfig(req.params.id, {
+      thresholdG: Number.isNaN(rawG) ? undefined : rawG,
+      tiltDeg: Number.isNaN(rawTilt) ? undefined : rawTilt,
+      zeroTiltDeg: Number.isNaN(rawZeroTilt) ? undefined : rawZeroTilt
+    });
+    if (
+      !Number.isNaN(rawG) ||
+      !Number.isNaN(rawTilt) ||
+      !Number.isNaN(rawZeroTilt)
+    ) {
+      store.clearShake(req.params.id);
+    }
+    return res.json({
+      success: true,
+      shakeThresholdG: cfg.thresholdG,
+      shakeTiltDeg: cfg.tiltDeg,
+      zeroTiltDeg: cfg.zeroTiltDeg,
+      message: `Sensitivitas guncangan diatur ke ${cfg.thresholdG.toFixed(2)} G / ${cfg.tiltDeg.toFixed(0)}°`
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function queueSimulateShake(req, res, next) {
+  try {
+    const impactG = parseFloat(req.body?.impactG ?? 1.68) || 1.68;
+    const tiltDeg = parseFloat(req.body?.tiltDeg ?? 19.5) || 19.5;
+    const nowIso = new Date().toISOString();
+    store.recordShake(req.params.id, impactG, tiltDeg, nowIso);
+    await store.applyVehiclePatch(req.params.id, {
+      mpu_ok: true,
+      impact_g: impactG,
+      tilt_deg: tiltDeg,
+      last_telemetry_at: nowIso
+    });
+    return res.json({
+      success: true,
+      message: `Simulasi guncangan GPS (${impactG.toFixed(2)} G) diaktifkan`
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function queueSimulateMove(req, res, next) {
+  try {
+    const distM = Math.max(40, parseFloat(req.body?.distanceM ?? 42) || 42);
+    const nowIso = new Date().toISOString();
+    await store.applyVehiclePatch(req.params.id, {
+      parking_mode: true,
+      parking_dist_m: distM,
+      theft_alert: true,
+      buzzer_on: true,
+      buzzer_silenced: false,
+      cmd_buzzer_test: true,
+      cmd_buzzer_off: false,
+      last_telemetry_at: nowIso
+    });
+    return res.json({
+      success: true,
+      message: `Simulasi motor digeser ${distM.toFixed(0)} meter & alarm aktif`
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 async function clearHistory(req, res, next) {
   try {
     await store.clearHistory(req.params.id);
@@ -324,5 +406,8 @@ module.exports = {
   queueResetOdo,
   queueResetTrip,
   queueSimulateOil,
+  queueShakeSensitivity,
+  queueSimulateShake,
+  queueSimulateMove,
   clearHistory
 };

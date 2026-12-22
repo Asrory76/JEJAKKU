@@ -33,6 +33,9 @@ async function updatePosition(req, res, next) {
       theftAlert,
       mpuOk,
       crashAlert,
+      shakeAlert,
+      vibrationAlert,
+      guncangan,
       impactG,
       tiltDeg,
       buzzerOn,
@@ -95,6 +98,7 @@ async function updatePosition(req, res, next) {
       hdop: numHdop,
       courseDeg: numCourse,
       altitudeM: numAlt,
+      hasValidCoord,
       isFix,
       isMoving,
       isOilAlert,
@@ -107,6 +111,7 @@ async function updatePosition(req, res, next) {
       theftAlert: Boolean(theftAlert),
       mpuOk: Boolean(mpuOk),
       crashAlert: Boolean(crashAlert),
+      shakeAlert: Boolean(shakeAlert || vibrationAlert || guncangan),
       impactG: parseFloat(impactG ?? 0) || 0,
       tiltDeg: parseFloat(tiltDeg ?? 0) || 0,
       isBuzzerOn: Boolean(buzzerOn),
@@ -183,6 +188,10 @@ async function getPositionHistory(req, res, next) {
     }
 
     const history = await store.getPositionHistory(vehicleId, limit);
+    const latestPos = history.length > 0
+      ? history[history.length - 1]
+      : await store.getLatestPosition(vehicleId);
+
     const formattedHistory = history.map((pos) => ({
       id: pos.id,
       vehicleId: pos.vehicle_id,
@@ -196,10 +205,28 @@ async function getPositionHistory(req, res, next) {
       timestamp: pos.timestamp
     }));
 
+    if (formattedHistory.length === 0 && latestPos) {
+      formattedHistory.push({
+        id: latestPos.id,
+        vehicleId: latestPos.vehicle_id,
+        lat: Number(latestPos.lat),
+        lng: Number(latestPos.lng),
+        address: latestPos.address || '',
+        speedKmh: Number(latestPos.speed_kmh || 0),
+        odometerKm: Number(latestPos.odometer_km || 0),
+        oilKm: Number(latestPos.oil_km || 0),
+        satellites: Number(latestPos.satellites || 0),
+        timestamp: latestPos.timestamp
+      });
+    }
+
     return res.status(200).json({
       success: true,
       vehicle: { id: vehicle.id, name: vehicle.name },
       telemetry: store.formatTelemetry(vehicle),
+      lastPosition: formattedHistory.length > 0
+        ? formattedHistory[formattedHistory.length - 1]
+        : null,
       count: formattedHistory.length,
       history: formattedHistory
     });

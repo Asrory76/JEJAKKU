@@ -9,6 +9,66 @@ const DATA_FILE = IS_VERCEL
 const USE_PG = Boolean(process.env.DATABASE_URL);
 let pgPool = null;
 let initialized = false;
+const SHAKE_HOLD_MS = 10000;
+const recentShakesByVehicle = new Map();
+const shakeConfigByVehicle = new Map();
+
+function getShakeConfig(vehicleId) {
+  return (
+    shakeConfigByVehicle.get(Number(vehicleId)) || {
+      thresholdG: 1.28,
+      tiltDeg: 18.0,
+      zeroTiltDeg: 0.0
+    }
+  );
+}
+
+function setShakeConfig(vehicleId, { thresholdG, tiltDeg, zeroTiltDeg } = {}) {
+  const prev = getShakeConfig(vehicleId);
+  const next = {
+    thresholdG:
+      typeof thresholdG === 'number' && !Number.isNaN(thresholdG)
+        ? Math.min(2.5, Math.max(1.1, thresholdG))
+        : prev.thresholdG,
+    tiltDeg:
+      typeof tiltDeg === 'number' && !Number.isNaN(tiltDeg)
+        ? Math.min(45.0, Math.max(5.0, tiltDeg))
+        : prev.tiltDeg,
+    zeroTiltDeg:
+      typeof zeroTiltDeg === 'number' && !Number.isNaN(zeroTiltDeg)
+        ? Math.min(90.0, Math.max(0.0, zeroTiltDeg))
+        : prev.zeroTiltDeg
+  };
+  shakeConfigByVehicle.set(Number(vehicleId), next);
+  return next;
+}
+
+function recordShake(vehicleId, impactG = 1.5, tiltDeg = 0, timestampIso = null) {
+  const vid = Number(vehicleId);
+  const atIso = timestampIso || new Date().toISOString();
+  recentShakesByVehicle.set(vid, {
+    untilMs: Date.now() + SHAKE_HOLD_MS,
+    impactG: Number(impactG || 0),
+    tiltDeg: Number(tiltDeg || 0),
+    atIso
+  });
+}
+
+function clearShake(vehicleId) {
+  recentShakesByVehicle.delete(Number(vehicleId));
+}
+
+function haversineMeters(lat1, lng1, lat2, lng2) {
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const R = 6371000;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+    Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
 
 function defaultSeedState() {
   const now = new Date().toISOString();
@@ -293,8 +353,30 @@ function computeLiveStatus(v) {
 function formatTelemetry(v) {
   const liveStatus = computeLiveStatus(v);
   const isOnline = liveStatus !== 'disconnected';
+  const impactG = Number(v.impact_g || 0);
+  const tiltDeg = Number(v.tilt_deg || 0);
+  const speedKmh = isOnline ? Number(v.speed_kmh || 0) : 0;
+  const crashAlert = Boolean(v.crash_alert);
+
+  const shakeCfg = getShakeConfig(v.id);
+  const gDev = Math.max(0.06, shakeCfg.thresholdG - 1.05);
+  const lowDrop = Math.max(0.25, 1.05 - gDev);
+  const effectiveTilt = Math.abs(tiltDeg - shakeCfg.zeroTiltDeg);
+  const recentShake = recentShakesByVehicle.get(Number(v.id));
+  const recentShakeActive = Boolean(recentShake && Date.now() < recentShake.untilMs);
+  const liveSensorShake =
+    isOnline &&
+    !crashAlert &&
+    ((speedKmh < 8 &&
+      (impactG >= shakeCfg.thresholdG ||
+        (impactG >= 0.05 && impactG <= lowDrop) ||
+        effectiveTilt >= shakeCfg.tiltDeg)) ||
+      impactG >= shakeCfg.thresholdG + 0.4 ||
+      effectiveTilt >= shakeCfg.tiltDeg + 12);
+  const shakeAlert = !crashAlert && (recentShakeActive || liveSensorShake);
+
   return {
-    speedKmh: isOnline ? Number(v.speed_kmh || 0) : 0,
+    speedKmh,
     maxSpeedKmh: Number(v.max_speed_kmh || 0),
     avgSpeedKmh: Number(v.avg_speed_kmh || 0),
     tripDistanceM: Number(v.trip_distance_m || 0),
@@ -318,9 +400,13 @@ function formatTelemetry(v) {
     parkingDistM: Number(v.parking_dist_m || 0),
     theftAlert: Boolean(v.theft_alert),
     mpuOk: isOnline && Boolean(v.mpu_ok),
-    crashAlert: Boolean(v.crash_alert),
-    impactG: Number(v.impact_g || 0),
-    tiltDeg: Number(v.tilt_deg || 0),
+    crashAlert,
+    shakeAlert,
+    shakeThresholdG: shakeCfg.thresholdG,
+    shakeTiltDeg: shakeCfg.tiltDeg,
+    lastShakeAt: recentShake ? recentShake.atIso : null,
+    impactG: recentShakeActive && impactG < 1.2 ? recentShake.impactG : impactG,
+    tiltDeg,
     buzzerOn: isOnline && Boolean(v.buzzer_on),
     buzzerSilenced: Boolean(v.buzzer_silenced),
     lastTelemetryAt: v.last_telemetry_at ? new Date(v.last_telemetry_at).toISOString() : null
@@ -331,6 +417,10 @@ const store = {
   initStore,
   computeLiveStatus,
   formatTelemetry,
+  recordShake,
+  clearShake,
+  getShakeConfig,
+  setShakeConfig,
   mode: USE_PG ? 'postgresql' : (IS_VERCEL ? 'vercel-tmp-json' : 'local-json'),
 
   async findUserByLogin(identifier) {
@@ -534,10 +624,72 @@ const store = {
       commands.parkingMode !== null ? commands.parkingMode : data.parkingMode;
     const effectiveSpeedLimit =
       commands.setSpeedLimit !== null ? commands.setSpeedLimit : data.speedLimitKmh;
-    const effectiveBuzzerOn = commands.buzzerOff ? false : data.isBuzzerOn;
+
+    let effectiveParkLat = data.parkLat;
+    let effectiveParkLng = data.parkLng;
+    if (effectiveParkingMode && effectiveParkLat === 0 && effectiveParkLng === 0) {
+      const prevParkLat = Number(vehicle.park_lat || 0);
+      const prevParkLng = Number(vehicle.park_lng || 0);
+      if (prevParkLat !== 0 || prevParkLng !== 0) {
+        effectiveParkLat = prevParkLat;
+        effectiveParkLng = prevParkLng;
+      } else if (data.isFix && (data.lat !== 0 || data.lng !== 0)) {
+        effectiveParkLat = data.lat;
+        effectiveParkLng = data.lng;
+      }
+    }
+
+    let effectiveParkingDistM = Number(data.parkingDistM || 0);
+    if (
+      effectiveParkingMode &&
+      effectiveParkingDistM <= 0 &&
+      data.isFix &&
+      (data.lat !== 0 || data.lng !== 0) &&
+      (effectiveParkLat !== 0 || effectiveParkLng !== 0)
+    ) {
+      effectiveParkingDistM = haversineMeters(
+        effectiveParkLat,
+        effectiveParkLng,
+        data.lat,
+        data.lng
+      );
+    }
+    if (commands.parkingMode === false) {
+      effectiveParkingDistM = 0;
+    }
+
+    const moved40mDetected =
+      Boolean(data.theftAlert) ||
+      (effectiveParkingMode && effectiveParkingDistM >= 40) ||
+      effectiveParkingDistM >= 40;
+
     const effectiveTheftAlert =
-      commands.buzzerOff || commands.parkingMode === false ? false : data.theftAlert;
+      commands.buzzerOff || commands.parkingMode === false ? false : moved40mDetected;
+    const effectiveBuzzerOn =
+      commands.buzzerOff ? false : (data.isBuzzerOn || effectiveTheftAlert);
     const effectiveCrashAlert = commands.buzzerOff ? false : data.crashAlert;
+
+    if (commands.buzzerOff) {
+      clearShake(vid);
+    } else if (!effectiveCrashAlert) {
+      const shakeCfg = getShakeConfig(vid);
+      const gDev = Math.max(0.06, shakeCfg.thresholdG - 1.05);
+      const lowDrop = Math.max(0.25, 1.05 - gDev);
+      const effectiveTilt = Math.abs(data.tiltDeg - shakeCfg.zeroTiltDeg);
+      const hasSensorData = Boolean(data.mpuOk || data.impactG >= 0.05);
+      const sensorShake =
+        hasSensorData &&
+        (data.speedKmh < 8
+          ? data.impactG >= shakeCfg.thresholdG ||
+            (data.impactG >= 0.05 && data.impactG <= lowDrop) ||
+            effectiveTilt >= shakeCfg.tiltDeg
+          : data.impactG >= shakeCfg.thresholdG + 0.4 ||
+            effectiveTilt >= shakeCfg.tiltDeg + 12);
+
+      if (Boolean(data.shakeAlert) || sensorShake) {
+        recordShake(vid, data.impactG, data.tiltDeg, data.timestamp);
+      }
+    }
 
     if (USE_PG) {
       await pgPool.query(
@@ -560,7 +712,7 @@ const store = {
           data.satellites, data.hdop, data.courseDeg, data.altitudeM,
           data.isFix, data.isMoving, data.isOilAlert, effectiveBuzzerOn, data.isBuzzerSilenced,
           data.isOverspeed, effectiveSpeedLimit, effectiveParkingMode,
-          data.parkLat, data.parkLng, data.parkingDistM, effectiveTheftAlert,
+          effectiveParkLat, effectiveParkLng, effectiveParkingDistM, effectiveTheftAlert,
           data.mpuOk, effectiveCrashAlert, data.impactG, data.tiltDeg,
           data.timestamp, vid
         ]
@@ -587,7 +739,10 @@ const store = {
       }
 
       let inserted = null;
-      if (data.isFix) {
+      const shouldSavePoint = Boolean(
+        data.isFix || (data.hasValidCoord && (data.lat !== 0 || data.lng !== 0))
+      );
+      if (shouldSavePoint) {
         const pr = await pgPool.query(
           `INSERT INTO positions (vehicle_id, lat, lng, address, timestamp, speed_kmh, odometer_km, oil_km, satellites, hdop, course_deg, altitude_m)
            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id`,
@@ -634,9 +789,9 @@ const store = {
       overspeed: data.isOverspeed,
       speed_limit_kmh: effectiveSpeedLimit,
       parking_mode: effectiveParkingMode,
-      park_lat: data.parkLat,
-      park_lng: data.parkLng,
-      parking_dist_m: data.parkingDistM,
+      park_lat: effectiveParkLat,
+      park_lng: effectiveParkLng,
+      parking_dist_m: effectiveParkingDistM,
       theft_alert: effectiveTheftAlert,
       mpu_ok: data.mpuOk,
       crash_alert: effectiveCrashAlert,
@@ -679,7 +834,10 @@ const store = {
     }
 
     let inserted = null;
-    if (data.isFix) {
+    const shouldSavePoint = Boolean(
+      data.isFix || (data.hasValidCoord && (data.lat !== 0 || data.lng !== 0))
+    );
+    if (shouldSavePoint) {
       const pos = {
         id: s.nextPositionId++,
         vehicle_id: vid,

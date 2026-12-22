@@ -48,6 +48,29 @@ class _SearchContentState extends State<SearchContent> {
     }).toList();
   }
 
+  void _openFavoriteOnMap({
+    required String label,
+    required double lat,
+    required double lng,
+  }) {
+    final baseVehicle = widget.vehicles.isNotEmpty
+        ? widget.vehicles.first
+        : const VehicleModel(
+            name: 'Pratinjau Lokasi Favorit',
+            plate: 'LOKASI',
+            isMotor: true,
+          );
+    final preview = baseVehicle.copyWith(
+      lastPosition: <String, dynamic>{
+        'lat': lat,
+        'lng': lng,
+        'address': label,
+        'timestamp': DateTime.now().toIso8601String(),
+      },
+    );
+    widget.onVehicleTap(preview);
+  }
+
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
@@ -73,7 +96,6 @@ class _SearchContentState extends State<SearchContent> {
 
           const SizedBox(height: 20),
 
-          // SEARCH BAR
           TextField(
             controller: _searchController,
             onChanged: (value) {
@@ -82,7 +104,7 @@ class _SearchContentState extends State<SearchContent> {
               });
             },
             decoration: InputDecoration(
-              hintText: 'Cari kendaraan, lokasi...',
+              hintText: 'Cari nama kendaraan atau nomor pelat...',
               prefixIcon: const Icon(
                 Icons.search_rounded,
                 color: AppColors.primary,
@@ -94,13 +116,14 @@ class _SearchContentState extends State<SearchContent> {
                     _query = '';
                   });
                 },
+                tooltip: 'Bersihkan pencarian',
                 icon: const Icon(Icons.clear_rounded, color: AppColors.primary),
               ),
               filled: true,
               fillColor: Colors.white,
               contentPadding: const EdgeInsets.symmetric(vertical: 16),
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(AppRadii.lg),
                 borderSide: BorderSide.none,
               ),
             ),
@@ -108,9 +131,8 @@ class _SearchContentState extends State<SearchContent> {
 
           const SizedBox(height: 20),
 
-          // FILTER KENDARAAN (Fungsional)
           SizedBox(
-            height: 42,
+            height: 46,
             child: ListView(
               scrollDirection: Axis.horizontal,
               children: [
@@ -161,12 +183,16 @@ class _SearchContentState extends State<SearchContent> {
               ),
               child: const Column(
                 children: [
-                  Icon(Icons.search_off_rounded, size: 40, color: Colors.grey),
+                  Icon(
+                    Icons.search_off_rounded,
+                    size: 40,
+                    color: AppColors.textMuted,
+                  ),
                   SizedBox(height: 10),
                   Text(
                     'Kendaraan tidak ditemukan',
                     style: TextStyle(
-                      color: Colors.grey,
+                      color: AppColors.textSecondary,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -185,8 +211,10 @@ class _SearchContentState extends State<SearchContent> {
                 plate: vehicle.plate,
                 status: vehicle.statusLabel,
                 statusColor: vehicle.isGpsFix
-                    ? Colors.green
-                    : (vehicle.isGpsOnline ? Colors.orange : Colors.red),
+                    ? AppColors.success
+                    : (vehicle.isGpsOnline
+                        ? AppColors.warning
+                        : AppColors.danger),
                 satellites: vehicle.satellites,
                 odometerKm: vehicle.odometerKm,
                 onTap: () => widget.onVehicleTap(vehicle),
@@ -197,7 +225,7 @@ class _SearchContentState extends State<SearchContent> {
           const SizedBox(height: 25),
 
           const Text(
-            'Lokasi Favorit',
+            'Titik Lokasi Cepat',
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
@@ -212,32 +240,31 @@ class _SearchContentState extends State<SearchContent> {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(AppRadii.lg),
             ),
             child: Column(
               children: [
                 _favoriteLocation(
                   icon: Icons.home_rounded,
-                  title: 'Rumah',
-                  location: 'Yogyakarta',
-                  onTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Lokasi Rumah dipilih: Yogyakarta')),
-                    );
-                  },
+                  title: 'Pusat Kota Yogyakarta',
+                  location: 'Tugu Yogyakarta (-7.7829, 110.3671) • Buka di Peta',
+                  onTap: () => _openFavoriteOnMap(
+                    label: 'Tugu Yogyakarta',
+                    lat: -7.782889,
+                    lng: 110.367083,
+                  ),
                 ),
                 const Divider(),
                 _favoriteLocation(
                   icon: Icons.school_rounded,
-                  title: 'Kampus',
-                  location: 'Universitas Teknologi Yogyakarta',
-                  onTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Lokasi Kampus dipilih: Universitas Teknologi Yogyakarta'),
-                      ),
-                    );
-                  },
+                  title: 'Kampus UTY',
+                  location:
+                      'Universitas Teknologi Yogyakarta (-7.7473, 110.3554) • Buka di Peta',
+                  onTap: () => _openFavoriteOnMap(
+                    label: 'Kampus Universitas Teknologi Yogyakarta',
+                    lat: -7.747333,
+                    lng: 110.355389,
+                  ),
                 ),
               ],
             ),
@@ -354,12 +381,16 @@ class _SearchContentState extends State<SearchContent> {
                         color: statusColor,
                       ),
                       const SizedBox(width: 3),
-                      Text(
-                        '$satellites SAT • ${odometerKm.toStringAsFixed(1)} km',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: AppColors.textSecondary,
-                          fontWeight: FontWeight.w600,
+                      Flexible(
+                        child: Text(
+                          '$satellites SAT • ${odometerKm.toStringAsFixed(1)} km',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: AppColors.textSecondary,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                     ],
@@ -417,7 +448,11 @@ class _SearchContentState extends State<SearchContent> {
                 ],
               ),
             ),
-            const Icon(Icons.star_rounded, color: Colors.orange, size: 21),
+            const Icon(
+              Icons.near_me_rounded,
+              color: AppColors.primaryDark,
+              size: 20,
+            ),
           ],
         ),
       ),

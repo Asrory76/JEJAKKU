@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 import '../../models/vehicle_model.dart';
 import '../../services/api_service.dart';
+import '../../services/background_alert_service.dart';
 import '../tracking/tracking_screen.dart';
 import 'tabs/account_tab.dart';
 import 'tabs/home_tab.dart';
@@ -21,7 +22,12 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   int _selectedIndex = 0;
   bool _isLoading = false;
+  bool _isInitialLoading = true;
+  bool _isPollingVehicles = false;
+  String? _loadError;
   bool _crashDialogShown = false;
+  bool _movedDialogShown = false;
+  bool _wasShakeAlert = false;
   Timer? _autoRefreshTimer;
 
   final List<VehicleModel> _vehicles = [];
@@ -29,20 +35,32 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
+    BackgroundAlertService.revision.addListener(_onShakeSettingsRevision);
+    BackgroundAlertService.syncConfig(
+      baseUrl: ApiService.baseUrl,
+      token: ApiService.token,
+    );
     _fetchVehicles();
     _autoRefreshTimer = Timer.periodic(
-      const Duration(seconds: 5),
+      const Duration(seconds: 2),
       (_) => _fetchVehicles(silent: true),
     );
   }
 
+  void _onShakeSettingsRevision() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    BackgroundAlertService.revision.removeListener(_onShakeSettingsRevision);
     _autoRefreshTimer?.cancel();
     super.dispose();
   }
 
   Future<void> _fetchVehicles({bool silent = false}) async {
+    if (_isPollingVehicles && silent) return;
+    _isPollingVehicles = true;
     if (!silent && mounted) {
       setState(() => _isLoading = true);
     }
@@ -50,6 +68,8 @@ class _HomePageState extends State<HomePage> {
       final fetched = await ApiService.getVehicles();
       if (mounted) {
         setState(() {
+          _loadError = null;
+          _isInitialLoading = false;
           _vehicles.clear();
           _vehicles.addAll(fetched);
         });
@@ -66,10 +86,48 @@ class _HomePageState extends State<HomePage> {
         } else if (crashedVehicle == null) {
           _crashDialogShown = false;
         }
+
+        VehicleModel? movedVehicle;
+        for (final v in fetched) {
+          if (v.moved40mAlert && !v.crashAlert) {
+            movedVehicle = v;
+            break;
+          }
+        }
+        if (movedVehicle != null && !_movedDialogShown) {
+          _movedDialogShown = true;
+          _showHomeMoved40mDialog(movedVehicle);
+        } else if (movedVehicle == null) {
+          _movedDialogShown = false;
+        }
+
+        VehicleModel? shakenVehicle;
+        for (final v in fetched) {
+          if (v.shakeAlert && !v.crashAlert && !v.moved40mAlert) {
+            shakenVehicle = v;
+            break;
+          }
+        }
+        if (shakenVehicle != null && !_wasShakeAlert) {
+          _wasShakeAlert = true;
+          BackgroundAlertService.maybeTriggerHardwareBeep(
+            vehicleId: shakenVehicle.id,
+            sendBeep: ApiService.findBike,
+          );
+        } else if (shakenVehicle == null) {
+          _wasShakeAlert = false;
+        }
       }
     } catch (e) {
       debugPrint('Info: Server fetch failed: $e');
+      if (mounted) {
+        setState(() {
+          _isInitialLoading = false;
+          _loadError = e.toString().replaceAll('Exception: ', '');
+        });
+      }
     } finally {
+      _isPollingVehicles = false;
       if (!silent && mounted) {
         setState(() => _isLoading = false);
       }
@@ -121,7 +179,7 @@ class _HomePageState extends State<HomePage> {
             children: [
               const Text(
                 'Masukkan informasi kendaraan yang ingin dipantau.',
-                style: TextStyle(color: Colors.grey, fontSize: 13),
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
               ),
               const SizedBox(height: 18),
               TextField(
@@ -152,7 +210,10 @@ class _HomePageState extends State<HomePage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Batal', style: TextStyle(color: Colors.grey)),
+              child: const Text(
+                'Batal',
+                style: TextStyle(color: AppColors.textSecondary),
+              ),
             ),
             ElevatedButton(
               onPressed: () {
@@ -247,6 +308,70 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  void _showHomeMoved40mDialog(VehicleModel vehicle) {
+    if (!mounted) return;
+    final double shownDist =
+        vehicle.parkingDistM >= 40.0 ? vehicle.parkingDistM : 40.0;
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: const Row(
+          children: [
+            Icon(
+              Icons.notifications_active_rounded,
+              color: AppColors.danger,
+              size: 28,
+            ),
+            SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'ALARM! MOTOR DIGESER!',
+                style: TextStyle(
+                  color: AppColors.danger,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 16,
+                ),
+              ),
+            ),
+          ],
+        ),
+        content: Text(
+          '${vehicle.name} (${vehicle.plate}) terdeteksi bergeser sejauh ${shownDist.toStringAsFixed(0)} meter dari titik parkir (batas aman 40 meter) dan alarm GPS sedang berbunyi!\n\n'
+          'Segera periksa lokasi motor di peta atau matikan alarm jika motor sedang Anda pindahkan.',
+          style: const TextStyle(fontSize: 13, height: 1.4),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              Navigator.pop(ctx);
+              if (vehicle.id != null) {
+                await ApiService.turnOffBuzzer(vehicle.id!);
+                _fetchVehicles(silent: true);
+              }
+            },
+            child: const Text(
+              'Matikan Alarm',
+              style: TextStyle(color: AppColors.danger),
+            ),
+          ),
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.danger,
+              foregroundColor: Colors.white,
+            ),
+            icon: const Icon(Icons.location_on_rounded, size: 16),
+            label: const Text('Lacak Motor'),
+            onPressed: () {
+              Navigator.pop(ctx);
+              _openTracking(vehicle);
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
   void _openTracking(VehicleModel vehicle) {
     Navigator.push(
       context,
@@ -258,11 +383,10 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     final activeVehicle = _vehicles.isNotEmpty ? _vehicles.first : null;
     return Scaffold(
-      backgroundColor: const Color.fromARGB(255, 240, 243, 244),
+      backgroundColor: AppColors.canvas,
       body: SafeArea(
         child: Column(
           children: [
-            // Header
             HomeHeader(
               selectedIndex: _selectedIndex,
               isLoading: _isLoading,
@@ -272,45 +396,61 @@ class _HomePageState extends State<HomePage> {
                 setState(() => _selectedIndex = 2);
               },
             ),
-
-            // Content tabs
             Expanded(
-              child: IndexedStack(
-                index: _selectedIndex,
-                children: [
-                  HomeContent(
-                    vehicle: activeVehicle,
-                    onTrack: () {
-                      if (activeVehicle != null) {
-                        _openTracking(activeVehicle);
-                      }
-                    },
-                    onAddVehicle: _showAddVehicleDialog,
-                    onRefresh: _fetchVehicles,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 960),
+                  child: IndexedStack(
+                    index: _selectedIndex,
+                    children: [
+                      HomeContent(
+                        vehicle: activeVehicle,
+                        isInitialLoading: _isInitialLoading,
+                        errorMessage: _loadError,
+                        onTrack: () {
+                          if (activeVehicle != null) {
+                            _openTracking(activeVehicle);
+                          }
+                        },
+                        onAddVehicle: _showAddVehicleDialog,
+                        onRefresh: _fetchVehicles,
+                        onSwitchLocalMode: () {
+                          setState(() {
+                            ApiService.useLocalDatabase = true;
+                            _loadError = null;
+                          });
+                          _fetchVehicles();
+                        },
+                      ),
+                      SearchContent(
+                        vehicles: _vehicles,
+                        onVehicleTap: _openTracking,
+                      ),
+                      AccountContent(
+                        vehicles: _vehicles,
+                        onAddVehicle: _addVehicle,
+                      ),
+                    ],
                   ),
-                  SearchContent(
-                    vehicles: _vehicles,
-                    onVehicleTap: _openTracking,
-                  ),
-                  AccountContent(
-                    vehicles: _vehicles,
-                    onAddVehicle: _addVehicle,
-                  ),
-                ],
+                ),
               ),
             ),
           ],
         ),
       ),
-
-      // Bottom navigation bar
-      bottomNavigationBar: HomeBottomNav(
-        currentIndex: _selectedIndex,
-        onTap: (index) {
-          setState(() {
-            _selectedIndex = index;
-          });
-        },
+      bottomNavigationBar: Center(
+        heightFactor: 1.0,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 640),
+          child: HomeBottomNav(
+            currentIndex: _selectedIndex,
+            onTap: (index) {
+              setState(() {
+                _selectedIndex = index;
+              });
+            },
+          ),
+        ),
       ),
     );
   }

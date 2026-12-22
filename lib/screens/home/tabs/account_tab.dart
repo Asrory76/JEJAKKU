@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../models/vehicle_model.dart';
 import '../../../services/api_service.dart';
+import '../../../services/background_alert_service.dart';
 import '../../auth/login_screen.dart';
 import '../../tracking/tracking_screen.dart';
+import '../widgets/shake_sensitivity_sheet.dart';
 
 class AccountContent extends StatefulWidget {
   final List<VehicleModel> vehicles;
@@ -20,6 +22,8 @@ class AccountContent extends StatefulWidget {
 }
 
 class _AccountContentState extends State<AccountContent> {
+  bool _serviceReminderEnabled = true;
+
   @override
   Widget build(BuildContext context) {
     final user = ApiService.currentUser;
@@ -34,7 +38,6 @@ class _AccountContentState extends State<AccountContent> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // PROFILE CARD (INTERAKTIF DENGAN FITUR EDIT PROFIL)
           Material(
             color: Colors.transparent,
             child: InkWell(
@@ -138,7 +141,10 @@ class _AccountContentState extends State<AccountContent> {
                           const SizedBox(height: 5),
                           Text(
                             displayEmail,
-                            style: const TextStyle(color: Colors.grey, fontSize: 13),
+                            style: const TextStyle(
+                              color: AppColors.textSecondary,
+                              fontSize: 13,
+                            ),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ],
@@ -157,8 +163,6 @@ class _AccountContentState extends State<AccountContent> {
           ),
 
           const SizedBox(height: 25),
-
-          // ARMADA SAYA
           const Text(
             'Armada Saya',
             style: TextStyle(
@@ -187,13 +191,13 @@ class _AccountContentState extends State<AccountContent> {
                         Icon(
                           Icons.directions_car_outlined,
                           size: 38,
-                          color: Colors.grey,
+                          color: AppColors.textMuted,
                         ),
                         SizedBox(height: 8),
                         Text(
                           'Belum ada armada terdaftar.',
                           style: TextStyle(
-                            color: Colors.grey,
+                            color: AppColors.textSecondary,
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
                           ),
@@ -254,7 +258,7 @@ class _AccountContentState extends State<AccountContent> {
                                 Text(
                                   vehicle.plate,
                                   style: const TextStyle(
-                                    color: Colors.grey,
+                                    color: AppColors.textSecondary,
                                     fontSize: 12,
                                   ),
                                 ),
@@ -265,21 +269,22 @@ class _AccountContentState extends State<AccountContent> {
                                       Icons.circle,
                                       size: 8,
                                       color: vehicle.isGpsFix
-                                          ? Colors.green
+                                          ? AppColors.success
                                           : (vehicle.isGpsOnline
-                                              ? Colors.orange
-                                              : Colors.red),
+                                              ? AppColors.warning
+                                              : AppColors.danger),
                                     ),
                                     const SizedBox(width: 5),
                                     Text(
                                       vehicle.statusLabel,
                                       style: TextStyle(
                                         color: vehicle.isGpsFix
-                                            ? Colors.green
+                                            ? AppColors.success
                                             : (vehicle.isGpsOnline
-                                                ? Colors.orange
-                                                : Colors.red),
+                                                ? AppColors.warning
+                                                : AppColors.danger),
                                         fontSize: 11,
+                                        fontWeight: FontWeight.w600,
                                       ),
                                     ),
                                   ],
@@ -290,7 +295,7 @@ class _AccountContentState extends State<AccountContent> {
 
                           const Icon(
                             Icons.chevron_right_rounded,
-                            color: Colors.grey,
+                            color: AppColors.textMuted,
                           ),
                         ],
                       ),
@@ -300,7 +305,6 @@ class _AccountContentState extends State<AccountContent> {
 
                 const SizedBox(height: 15),
 
-                // TOMBOL TAMBAH ARMADA
                 SizedBox(
                   width: double.infinity,
                   height: 48,
@@ -329,8 +333,6 @@ class _AccountContentState extends State<AccountContent> {
           ),
 
           const SizedBox(height: 25),
-
-          // PENGATURAN
           const Text(
             'Pengaturan',
             style: TextStyle(
@@ -411,7 +413,6 @@ class _AccountContentState extends State<AccountContent> {
 
           const SizedBox(height: 20),
 
-          // TOMBOL KELUAR / LOGOUT
           SizedBox(
             width: double.infinity,
             height: 50,
@@ -419,18 +420,18 @@ class _AccountContentState extends State<AccountContent> {
               onPressed: () {
                 _showLogoutConfirmDialog(context);
               },
-              icon: const Icon(Icons.logout_rounded, color: Colors.red),
+              icon: const Icon(Icons.logout_rounded, color: AppColors.danger),
               label: const Text(
-                'Keluar',
+                'Keluar dari Akun',
                 style: TextStyle(
-                  color: Colors.red,
+                  color: AppColors.danger,
                   fontWeight: FontWeight.bold,
                 ),
               ),
               style: OutlinedButton.styleFrom(
-                side: const BorderSide(color: Colors.red),
+                side: const BorderSide(color: AppColors.danger),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(AppRadii.md),
                 ),
               ),
             ),
@@ -454,11 +455,14 @@ class _AccountContentState extends State<AccountContent> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Batal', style: TextStyle(color: Colors.grey)),
+            child: const Text(
+              'Batal',
+              style: TextStyle(color: AppColors.textSecondary),
+            ),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
+              backgroundColor: AppColors.danger,
               foregroundColor: Colors.white,
             ),
             onPressed: () {
@@ -517,12 +521,18 @@ class _AccountContentState extends State<AccountContent> {
                   const SizedBox(height: 3),
                   Text(
                     subtitle,
-                    style: const TextStyle(fontSize: 11, color: Colors.grey),
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      color: AppColors.textSecondary,
+                    ),
                   ),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, color: Colors.grey),
+            const Icon(
+              Icons.chevron_right_rounded,
+              color: AppColors.textMuted,
+            ),
           ],
         ),
       ),
@@ -546,7 +556,7 @@ class _AccountContentState extends State<AccountContent> {
             children: [
               const Text(
                 'Masukkan informasi kendaraan yang ingin dipantau.',
-                style: TextStyle(color: Colors.grey, fontSize: 13),
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
               ),
               const SizedBox(height: 18),
               TextField(
@@ -579,7 +589,10 @@ class _AccountContentState extends State<AccountContent> {
               onPressed: () {
                 Navigator.pop(context);
               },
-              child: const Text('Batal', style: TextStyle(color: Colors.grey)),
+              child: const Text(
+                'Batal',
+                style: TextStyle(color: AppColors.textSecondary),
+              ),
             ),
             ElevatedButton(
               onPressed: () {
@@ -619,66 +632,122 @@ class _AccountContentState extends State<AccountContent> {
         .showSnackBar(SnackBar(content: Text(message)));
   }
 
-  void _showNotificationSettings(BuildContext context) {
-    showModalBottomSheet(
+  Future<void> _showNotificationSettings(BuildContext context) async {
+    final settings = await BackgroundAlertService.getSettings();
+    if (!context.mounted) return;
+    bool shakeEnabled = settings['shakeEnabled'] != false;
+
+    await showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) {
-        return Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
+        return StatefulBuilder(
+          builder: (sheetCtx, setSheetState) {
+            return Container(
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(
+                  top: Radius.circular(AppRadii.xl),
                 ),
               ),
-              const SizedBox(height: 16),
-              const Text(
-                'Pengaturan Notifikasi',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade300,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Pengaturan Notifikasi',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Kelola pemberitahuan guncangan GPS luar aplikasi dan servis berkala.',
+                    style:
+                        TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  ),
+                  const SizedBox(height: 16),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Notifikasi Guncangan & Pergerakan GPS'),
+                    subtitle: const Text(
+                      'Muncul di layar kunci & layar utama saat di luar aplikasi',
+                    ),
+                    value: shakeEnabled,
+                    activeTrackColor: AppColors.primary,
+                    onChanged: (val) async {
+                      setSheetState(() => shakeEnabled = val);
+                      await BackgroundAlertService.syncConfig(
+                        baseUrl: ApiService.baseUrl,
+                        token: ApiService.token,
+                        shakeEnabled: val,
+                      );
+                      if (context.mounted) {
+                        _showMessage(
+                          context,
+                          val
+                              ? 'Notifikasi guncangan GPS latar belakang diaktifkan.'
+                              : 'Notifikasi guncangan GPS latar belakang dinonaktifkan.',
+                        );
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 6),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        showShakeSensitivitySheet(
+                          context,
+                          vehicle: widget.vehicles.isNotEmpty
+                              ? widget.vehicles.first
+                              : null,
+                          onUpdated: () {
+                            if (mounted) setState(() {});
+                          },
+                        );
+                      },
+                      icon: const Icon(Icons.tune_rounded, size: 18),
+                      label: Text(
+                        'Atur Sensitivitas Guncangan (${BackgroundAlertService.currentThresholdG.toStringAsFixed(2)} G • ${BackgroundAlertService.currentTiltDeg.toStringAsFixed(0)}°)',
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Pengingat Servis Oli 2.000 km'),
+                    subtitle: const Text(
+                      'Pemberitahuan saat odometer mencapai batas penggantian oli',
+                    ),
+                    value: _serviceReminderEnabled,
+                    activeTrackColor: AppColors.primary,
+                    onChanged: (val) {
+                      setState(() => _serviceReminderEnabled = val);
+                      setSheetState(() {});
+                      _showMessage(
+                        context,
+                        val
+                            ? 'Pengingat servis oli diaktifkan.'
+                            : 'Pengingat servis oli dinonaktifkan.',
+                      );
+                    },
+                  ),
+                ],
               ),
-              const SizedBox(height: 4),
-              const Text(
-                'Kelola jenis pemberitahuan pelacak GPS armada Anda.',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
-              ),
-              const SizedBox(height: 16),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Peringatan Pergerakan Armada'),
-                subtitle: const Text('Notifikasi ketika kendaraan mulai bergerak'),
-                value: true,
-                activeThumbColor: AppColors.primary,
-                onChanged: (val) {
-                  Navigator.pop(ctx);
-                  _showMessage(context, 'Pengaturan notifikasi diperbarui.');
-                },
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Pengingat Servis Rutin'),
-                subtitle: const Text('Pemberitahuan jadwal ganti oli berkala'),
-                value: true,
-                activeThumbColor: AppColors.primary,
-                onChanged: (val) {
-                  Navigator.pop(ctx);
-                  _showMessage(context, 'Pengaturan pengingat diperbarui.');
-                },
-              ),
-            ],
-          ),
+            );
+          },
         );
       },
     );
@@ -1095,7 +1164,7 @@ class _AccountContentState extends State<AccountContent> {
                                         setState(() {});
                                         ScaffoldMessenger.of(context).showSnackBar(
                                           const SnackBar(
-                                            content: Text('✅ Profil berhasil diperbarui!'),
+                                            content: Text('Profil berhasil diperbarui.'),
                                             backgroundColor: AppColors.primary,
                                             behavior: SnackBarBehavior.floating,
                                           ),
