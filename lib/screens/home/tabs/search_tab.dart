@@ -4,11 +4,15 @@ import '../../../models/vehicle_model.dart';
 
 class SearchContent extends StatefulWidget {
   final List<VehicleModel> vehicles;
+  final int? selectedVehicleId;
+  final ValueChanged<VehicleModel>? onSelectVehicle;
   final ValueChanged<VehicleModel> onVehicleTap;
 
   const SearchContent({
     super.key,
     required this.vehicles,
+    this.selectedVehicleId,
+    this.onSelectVehicle,
     required this.onVehicleTap,
   });
 
@@ -217,6 +221,8 @@ class _SearchContentState extends State<SearchContent> {
                         : AppColors.danger),
                 satellites: vehicle.satellites,
                 odometerKm: vehicle.odometerKm,
+                isSelected: vehicle.id != null &&
+                    vehicle.id == widget.selectedVehicleId,
                 onTap: () => widget.onVehicleTap(vehicle),
               ),
             ),
@@ -324,6 +330,7 @@ class _SearchContentState extends State<SearchContent> {
     required Color statusColor,
     required int satellites,
     required double odometerKm,
+    bool isSelected = false,
     required VoidCallback onTap,
   }) {
     return InkWell(
@@ -335,6 +342,9 @@ class _SearchContentState extends State<SearchContent> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
+          border: isSelected
+              ? Border.all(color: AppColors.primary, width: 1.5)
+              : null,
         ),
         child: Row(
           children: [
@@ -342,23 +352,55 @@ class _SearchContentState extends State<SearchContent> {
               width: 52,
               height: 52,
               decoration: BoxDecoration(
-                color: AppColors.primaryLight,
+                color: isSelected ? AppColors.primary : AppColors.primaryLight,
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: Icon(icon, color: AppColors.primary, size: 29),
+              child: Icon(
+                icon,
+                color: isSelected ? Colors.white : AppColors.primary,
+                size: 29,
+              ),
             ),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    name,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
-                    ),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          name,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                      ),
+                      if (isSelected) ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.primary,
+                            borderRadius: BorderRadius.circular(AppRadii.sm),
+                          ),
+                          child: const Text(
+                            'Aktif',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                   const SizedBox(height: 4),
                   Text(

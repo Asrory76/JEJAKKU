@@ -571,6 +571,26 @@ const store = {
     return v;
   },
 
+  async updateVehicle(id, { name, plate, isMotor }) {
+    await initStore();
+    const vid = Number(id);
+    if (USE_PG) {
+      const r = await pgPool.query(
+        'UPDATE vehicles SET name=$1, plate=$2, is_motor=$3 WHERE id=$4 RETURNING *',
+        [name, plate, Boolean(isMotor), vid]
+      );
+      return r.rows[0] || null;
+    }
+    const s = loadFileState();
+    const v = s.vehicles.find((item) => Number(item.id) === vid);
+    if (!v) return null;
+    v.name = name;
+    v.plate = plate;
+    v.is_motor = Boolean(isMotor);
+    saveFileState();
+    return v;
+  },
+
   async deleteVehicle(id) {
     await initStore();
     const vid = Number(id);

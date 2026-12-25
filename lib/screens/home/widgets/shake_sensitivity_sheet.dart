@@ -229,7 +229,7 @@ class _ShakeSensitivitySheetContentState
           )
         : (_hasLiveSensor
             ? 'G-Force ${_liveImpactG.toStringAsFixed(2)} / ${_thresholdG.toStringAsFixed(2)} G • Miring ${effectiveTilt.toStringAsFixed(1)}° / ${_tiltDeg.toStringAsFixed(0)}°'
-            : 'Menunggu paket telemetri sensor MPU6050 dari ESP32');
+            : 'Menunggu data sensor guncangan dari perangkat');
 
     return Container(
       constraints: BoxConstraints(
@@ -502,7 +502,7 @@ class _ShakeSensitivitySheetContentState
                             ),
                             SizedBox(height: 2),
                             Text(
-                              'Kirim perintah 3x beep ke ESP32 saat ambang terlewati',
+                              'Bunyikan alarm 3x di kendaraan saat ambang terlewati',
                               style: TextStyle(
                                 fontSize: 11.5,
                                 color: AppColors.textSecondary,
@@ -887,7 +887,7 @@ class _ShakeSensitivitySheetContentState
                   await BackgroundAlertService.simulateShakeOutsideApp(
                     delaySeconds: 5,
                     vehicleName:
-                        widget.vehicle?.name ?? 'Honda Vario 160 (ESP32)',
+                        widget.vehicle?.name ?? 'Honda Vario 160',
                     vehiclePlate: widget.vehicle?.plate ?? 'AB 1234 XY',
                   );
                   if (context.mounted) Navigator.pop(context);

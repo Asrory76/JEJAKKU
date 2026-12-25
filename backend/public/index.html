@@ -1,9 +1,10 @@
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>JEJAKKU (DEMO): GPS Vehicle Tracker</title>
+  <title>JEJAKKU: GPS Vehicle Tracker</title>
   <link rel="manifest" href="/demo/manifest.json" />
   <meta name="theme-color" content="#087789" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -26,8 +27,20 @@
       --danger: #c81e1e;
       --border: rgba(8, 119, 137, 0.14);
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
-    body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 28px; }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 28px;
+    }
 
     /* Header matching JEJAKKU Flutter AppColors.primary */
     .app-header {
@@ -42,9 +55,28 @@
       z-index: 500;
       box-shadow: 0 4px 14px rgba(6, 92, 106, 0.22);
     }
-    .brand { display: flex; align-items: center; gap: 10px; }
-    .brand img { width: 34px; height: 34px; border-radius: 9px; background: #fff; padding: 2px; object-fit: contain; }
-    .brand-title { font-size: 1.05rem; font-weight: 800; letter-spacing: 0.03em; }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand img {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: #fff;
+      padding: 2px;
+      object-fit: contain;
+    }
+
+    .brand-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+    }
+
     .demo-pill {
       background: #f59e0b;
       color: #172033;
@@ -55,7 +87,13 @@
       margin-left: 6px;
       vertical-align: middle;
     }
-    .brand-sub { font-size: 0.72rem; opacity: 0.88; margin-top: 1px; }
+
+    .brand-sub {
+      font-size: 0.72rem;
+      opacity: 0.88;
+      margin-top: 1px;
+    }
+
     .vehicle-select {
       background: rgba(255, 255, 255, 0.16);
       color: #fff;
@@ -67,11 +105,15 @@
       font-weight: 600;
       max-width: 220px;
     }
+
     .vehicle-select:focus-visible {
       outline: 2px solid #ffffff;
       outline-offset: 2px;
     }
-    .vehicle-select option { color: var(--text); }
+
+    .vehicle-select option {
+      color: var(--text);
+    }
 
     .container {
       max-width: 1120px;
@@ -81,8 +123,11 @@
       grid-template-columns: 1.25fr 1fr;
       gap: 14px;
     }
+
     @media (max-width: 860px) {
-      .container { grid-template-columns: 1fr; }
+      .container {
+        grid-template-columns: 1fr;
+      }
     }
 
     .card {
@@ -92,6 +137,7 @@
       padding: 15px;
       box-shadow: 0 4px 16px rgba(23, 32, 51, 0.04);
     }
+
     .card-title {
       font-size: 0.84rem;
       font-weight: 800;
@@ -103,7 +149,13 @@
     }
 
     /* Map Card */
-    .map-card { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+    .map-card {
+      padding: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
     .map-top {
       padding: 12px 15px;
       display: flex;
@@ -113,6 +165,7 @@
       gap: 8px;
       flex-wrap: wrap;
     }
+
     .status-chip {
       display: inline-flex;
       align-items: center;
@@ -122,13 +175,40 @@
       font-size: 0.74rem;
       font-weight: 700;
     }
-    .status-chip.online { background: rgba(46, 204, 113, 0.16); color: #168043; }
-    .status-chip.wait { background: rgba(243, 156, 18, 0.16); color: #a86400; }
-    .status-chip.offline { background: rgba(231, 76, 60, 0.14); color: #b82c1d; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
 
-    #map { width: 100%; height: 430px; z-index: 1; }
-    @media (max-width: 860px) { #map { height: 300px; } }
+    .status-chip.online {
+      background: rgba(46, 204, 113, 0.16);
+      color: #168043;
+    }
+
+    .status-chip.wait {
+      background: rgba(243, 156, 18, 0.16);
+      color: #a86400;
+    }
+
+    .status-chip.offline {
+      background: rgba(231, 76, 60, 0.14);
+      color: #b82c1d;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    #map {
+      width: 100%;
+      height: 430px;
+      z-index: 1;
+    }
+
+    @media (max-width: 860px) {
+      #map {
+        height: 300px;
+      }
+    }
 
     .map-footer {
       padding: 10px 15px;
@@ -144,7 +224,11 @@
     }
 
     /* Right column */
-    .side-stack { display: flex; flex-direction: column; gap: 14px; }
+    .side-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
 
     /* Speed Hero */
     .speed-hero {
@@ -157,6 +241,7 @@
       margin-bottom: 12px;
       border: 1px solid var(--border);
     }
+
     .speed-big {
       font-size: 2.8rem;
       font-weight: 900;
@@ -164,26 +249,64 @@
       line-height: 1;
       font-variant-numeric: tabular-nums;
     }
-    .speed-unit { font-size: 0.78rem; font-weight: 700; color: var(--text-sec); margin-top: 4px; }
-    .speed-meta { text-align: right; font-size: 0.8rem; color: var(--text-sec); line-height: 1.65; }
-    .speed-meta b { color: var(--text); }
 
-    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .speed-unit {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-sec);
+      margin-top: 4px;
+    }
+
+    .speed-meta {
+      text-align: right;
+      font-size: 0.8rem;
+      color: var(--text-sec);
+      line-height: 1.65;
+    }
+
+    .speed-meta b {
+      color: var(--text);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
     .stat-box {
       background: var(--bg);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 10px 12px;
     }
-    .stat-label { font-size: 0.74rem; font-weight: 700; color: var(--muted); }
-    .stat-val { font-size: 1.15rem; font-weight: 800; color: var(--text); margin-top: 3px; font-variant-numeric: tabular-nums; }
-    .stat-sub { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+
+    .stat-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .stat-val {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--text);
+      margin-top: 3px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-sub {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
 
     /* Oil 2000 km & Buzzer Card */
     .oil-card.alert {
       border-color: var(--danger);
       box-shadow: 0 0 0 3px rgba(231, 76, 60, 0.16);
     }
+
     .alert-banner {
       display: none;
       background: #fdecec;
@@ -196,14 +319,23 @@
       text-align: center;
       margin-bottom: 12px;
     }
-    .alert-banner.show { display: block; animation: pulseRed 1.2s infinite; }
+
+    .alert-banner.show {
+      display: block;
+      animation: pulseRed 1.2s infinite;
+    }
+
     .crash-hero-banner {
       display: none;
       max-width: 1120px;
       margin: 12px auto 0;
       padding: 0 14px;
     }
-    .crash-hero-banner.show { display: block; }
+
+    .crash-hero-banner.show {
+      display: block;
+    }
+
     .crash-hero-inner {
       background: linear-gradient(135deg, #b91c1c, #dc2626);
       color: #fff;
@@ -217,8 +349,20 @@
       box-shadow: 0 8px 24px rgba(220, 38, 38, 0.35);
       animation: pulseRed 1.1s infinite;
     }
-    .crash-hero-title { font-size: 0.98rem; font-weight: 900; letter-spacing: 0.02em; }
-    .crash-hero-meta { font-size: 0.82rem; opacity: 0.95; margin-top: 3px; font-weight: 600; }
+
+    .crash-hero-title {
+      font-size: 0.98rem;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+    }
+
+    .crash-hero-meta {
+      font-size: 0.82rem;
+      opacity: 0.95;
+      margin-top: 3px;
+      font-weight: 600;
+    }
+
     .crash-hero-btn {
       background: #fff;
       color: #b91c1c;
@@ -229,14 +373,26 @@
       font-size: 0.8rem;
       cursor: pointer;
     }
+
     .stat-box.crash-box-alert {
       background: #fdecec;
       border-color: var(--danger);
     }
-    .stat-box.crash-box-alert .stat-val { color: #b91c1c; }
+
+    .stat-box.crash-box-alert .stat-val {
+      color: #b91c1c;
+    }
+
     @keyframes pulseRed {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(231, 76, 60, 0.45); }
-      50% { box-shadow: 0 0 12px 2px rgba(231, 76, 60, 0.25); }
+
+      0%,
+      100% {
+        box-shadow: 0 0 0 0 rgba(231, 76, 60, 0.45);
+      }
+
+      50% {
+        box-shadow: 0 0 12px 2px rgba(231, 76, 60, 0.25);
+      }
     }
 
     .buzzer-pill {
@@ -247,8 +403,16 @@
       background: #e2e8f0;
       color: #475569;
     }
-    .buzzer-pill.on { background: var(--danger); color: #fff; }
-    .buzzer-pill.muted { background: #fef3c7; color: #92400e; }
+
+    .buzzer-pill.on {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .buzzer-pill.muted {
+      background: #fef3c7;
+      color: #92400e;
+    }
 
     .bar-track {
       width: 100%;
@@ -258,6 +422,7 @@
       overflow: hidden;
       margin: 8px 0 4px;
     }
+
     .bar-fill {
       height: 100%;
       width: 0%;
@@ -265,8 +430,14 @@
       border-radius: 999px;
       transition: width 0.3s ease;
     }
-    .bar-fill.warn { background: linear-gradient(90deg, #f39c12, #f1c40f); }
-    .bar-fill.due { background: linear-gradient(90deg, #c0392b, #e74c3c); }
+
+    .bar-fill.warn {
+      background: linear-gradient(90deg, #f39c12, #f1c40f);
+    }
+
+    .bar-fill.due {
+      background: linear-gradient(90deg, #c0392b, #e74c3c);
+    }
 
     .bar-meta {
       display: flex;
@@ -277,8 +448,19 @@
       font-weight: 600;
     }
 
-    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
-    .btn-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 7px; }
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .btn-row-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 7px;
+    }
+
     .btn {
       min-height: 44px;
       padding: 10px 12px;
@@ -292,15 +474,39 @@
       transition: all 0.15s ease;
       text-align: center;
     }
+
     .btn:focus-visible {
       outline: 2px solid var(--primary-dark);
       outline-offset: 2px;
     }
-    .btn:hover { filter: brightness(0.96); }
-    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
-    .btn-danger { background: var(--danger); color: #fff; border-color: var(--danger); }
-    .btn-danger-outline { background: #fff5f5; color: #c0392b; border-color: #f5b7b1; }
-    .btn-sm { min-height: 44px; padding: 9px 10px; font-size: 0.78rem; }
+
+    .btn:hover {
+      filter: brightness(0.96);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+      border-color: var(--danger);
+    }
+
+    .btn-danger-outline {
+      background: #fff5f5;
+      color: #c0392b;
+      border-color: #f5b7b1;
+    }
+
+    .btn-sm {
+      min-height: 44px;
+      padding: 9px 10px;
+      font-size: 0.78rem;
+    }
 
     .toast {
       position: fixed;
@@ -319,9 +525,14 @@
       z-index: 9999;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
     }
-    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
   </style>
 </head>
+
 <body>
   <header class="app-header">
     <div class="brand">
@@ -338,7 +549,8 @@
     <div class="crash-hero-inner">
       <div>
         <div class="crash-hero-title">DARURAT: KECELAKAAN TERDETEKSI!</div>
-        <div id="crashHeroMeta" class="crash-hero-meta">Benturan: 0.00 G &bull; Kemiringan: 0.0&deg;. Segera cek lokasi kendaraan!</div>
+        <div id="crashHeroMeta" class="crash-hero-meta">Benturan: 0.00 G &bull; Kemiringan: 0.0&deg;. Segera cek lokasi
+          kendaraan!</div>
       </div>
       <button class="crash-hero-btn" onclick="sendCmd('buzzer-off')">Matikan Sirene</button>
     </div>
@@ -701,4 +913,5 @@
     });
   </script>
 </body>
+
 </html>

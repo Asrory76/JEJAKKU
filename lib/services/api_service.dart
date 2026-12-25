@@ -1,12 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+
 import '../models/vehicle_model.dart';
 import 'background_alert_service.dart';
 
 class ApiService {
-  // Mode Server Backend JEJAKKU (DEMO) agar langsung menerima data live dari ESP32
+  // Mode Server Backend JEJAKKU agar langsung menerima data live dari ESP32
   static bool useLocalDatabase = false;
 
   // Timeout standar untuk request API jika terhubung ke server eksternal
@@ -25,11 +27,11 @@ class ApiService {
 
   // Header dengan pencegahan cache agar koordinat selalu real-time
   static Map<String, String> get _headers => {
-        'Content-Type': 'application/json',
-        'Cache-Control': 'no-cache, no-store, must-revalidate',
-        'Pragma': 'no-cache',
-        if (token != null) 'Authorization': 'Bearer $token',
-      };
+    'Content-Type': 'application/json',
+    'Cache-Control': 'no-cache, no-store, must-revalidate',
+    'Pragma': 'no-cache',
+    if (token != null) 'Authorization': 'Bearer $token',
+  };
 
   // Penyimpanan dalam memori untuk mode prototipe mandiri tanpa koneksi server
 
@@ -156,21 +158,17 @@ class ApiService {
       await Future<void>.delayed(const Duration(milliseconds: 300));
       final cleanUser = username.trim().toLowerCase();
       final user = _localUsers.cast<Map<String, dynamic>?>().firstWhere(
-            (u) =>
-                u != null &&
-                u['username'].toString().toLowerCase() == cleanUser &&
-                u['password'] == password,
-            orElse: () => null,
-          );
+        (u) =>
+            u != null &&
+            u['username'].toString().toLowerCase() == cleanUser &&
+            u['password'] == password,
+        orElse: () => null,
+      );
 
       if (user != null) {
         token = 'jwt_local_hp_session_${user['id']}';
         currentUser = Map<String, dynamic>.from(user);
-        return {
-          'success': true,
-          'token': token,
-          'user': currentUser,
-        };
+        return {'success': true, 'token': token, 'user': currentUser};
       } else {
         throw Exception(
           'Username atau kata sandi salah. Akun demo bawaan: aryacahyo / password123',
@@ -201,7 +199,8 @@ class ApiService {
         return data;
       } else {
         throw Exception(
-            data['message'] ?? 'Login gagal. Periksa username dan password.');
+          data['message'] ?? 'Login gagal. Periksa username dan password.',
+        );
       }
     } catch (e) {
       throw handleNetworkError(e, 'Login');
@@ -296,35 +295,21 @@ class ApiService {
           .put(
             url,
             headers: _headers,
-            body: jsonEncode({
-              'name': name,
-              'email': email,
-              'phone': phone,
-            }),
+            body: jsonEncode({'name': name, 'email': email, 'phone': phone}),
           )
           .timeout(requestTimeout);
 
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       if (response.statusCode == 200 && data['success'] == true) {
-        currentUser = (data['user'] as Map<String, dynamic>?) ?? {
-          ...?currentUser,
-          'name': name,
-          'email': email,
-        };
+        currentUser =
+            (data['user'] as Map<String, dynamic>?) ??
+            {...?currentUser, 'name': name, 'email': email};
         return {'success': true, 'user': data['user']};
       }
-      currentUser = {
-        ...?currentUser,
-        'name': name,
-        'email': email,
-      };
+      currentUser = {...?currentUser, 'name': name, 'email': email};
       return {'success': true, 'user': currentUser};
     } catch (_) {
-      currentUser = {
-        ...?currentUser,
-        'name': name,
-        'email': email,
-      };
+      currentUser = {...?currentUser, 'name': name, 'email': email};
       return {'success': true, 'user': currentUser};
     }
   }
@@ -338,12 +323,14 @@ class ApiService {
     try {
       final ts = DateTime.now().millisecondsSinceEpoch;
       final url = Uri.parse('$baseUrl/api/vehicles?_t=$ts');
-      var response =
-          await http.get(url, headers: _headers).timeout(requestTimeout);
+      var response = await http
+          .get(url, headers: _headers)
+          .timeout(requestTimeout);
       if (response.statusCode == 401 && token != null) {
         token = null;
-        response =
-            await http.get(url, headers: _headers).timeout(requestTimeout);
+        response = await http
+            .get(url, headers: _headers)
+            .timeout(requestTimeout);
       }
 
       if (response.statusCode == 200) {
@@ -351,7 +338,9 @@ class ApiService {
         if (data['success'] == true && data['vehicles'] is List) {
           BackgroundAlertService.syncConfig(baseUrl: baseUrl, token: token);
           return (data['vehicles'] as List)
-              .map((item) => VehicleModel.fromJson(item as Map<String, dynamic>))
+              .map(
+                (item) => VehicleModel.fromJson(item as Map<String, dynamic>),
+              )
               .toList();
         }
       }
@@ -400,7 +389,7 @@ class ApiService {
           'id': DateTime.now().millisecondsSinceEpoch % 100000,
           'vehicle_id': newId,
           ...initialPosition,
-        }
+        },
       ];
 
       return VehicleModel.fromJson(newMap);
@@ -408,18 +397,21 @@ class ApiService {
 
     try {
       final url = Uri.parse('$baseUrl/api/vehicles');
-      final response = await http
-          .post(
-            url,
-            headers: _headers,
-            body: jsonEncode({
-              'name': name.trim(),
-              'plate': plate.trim().toUpperCase(),
-              'isMotor': isMotor,
-              'status': status,
-            }),
-          )
+      final body = jsonEncode({
+        'name': name.trim(),
+        'plate': plate.trim().toUpperCase(),
+        'isMotor': isMotor,
+        'status': status,
+      });
+      var response = await http
+          .post(url, headers: _headers, body: body)
           .timeout(requestTimeout);
+      if (response.statusCode == 401 && token != null) {
+        token = null;
+        response = await http
+            .post(url, headers: _headers, body: body)
+            .timeout(requestTimeout);
+      }
 
       final data = jsonDecode(response.body) as Map<String, dynamic>;
 
@@ -433,6 +425,86 @@ class ApiService {
     }
   }
 
+  static Future<VehicleModel> updateVehicle({
+    required int id,
+    required String name,
+    required String plate,
+    required bool isMotor,
+  }) async {
+    final cleanName = name.trim();
+    final cleanPlate = plate.trim().toUpperCase();
+
+    if (useLocalDatabase) {
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      final dup = _localVehicles.any(
+        (v) =>
+            v['id'] != id &&
+            v['plate'].toString().toUpperCase() == cleanPlate,
+      );
+      if (dup) {
+        throw Exception('Kendaraan dengan plat nomor tersebut sudah terdaftar');
+      }
+      final idx = _localVehicles.indexWhere((v) => v['id'] == id);
+      if (idx == -1) {
+        throw Exception('Kendaraan tidak ditemukan');
+      }
+      _localVehicles[idx]['name'] = cleanName;
+      _localVehicles[idx]['plate'] = cleanPlate;
+      _localVehicles[idx]['isMotor'] = isMotor;
+      return VehicleModel.fromJson(_localVehicles[idx]);
+    }
+
+    try {
+      final url = Uri.parse('$baseUrl/api/vehicles/$id');
+      final body = jsonEncode({
+        'name': cleanName,
+        'plate': cleanPlate,
+        'isMotor': isMotor,
+      });
+      var response = await http
+          .put(url, headers: _headers, body: body)
+          .timeout(requestTimeout);
+      if (response.statusCode == 401 && token != null) {
+        token = null;
+        response = await http
+            .put(url, headers: _headers, body: body)
+            .timeout(requestTimeout);
+      }
+
+      final data = jsonDecode(response.body) as Map<String, dynamic>;
+      if (response.statusCode == 200 && data['success'] == true) {
+        return VehicleModel.fromJson(data['vehicle'] as Map<String, dynamic>);
+      }
+      if (response.statusCode == 404 &&
+          (data['message']?.toString().contains('Endpoint PUT') ?? false)) {
+        if (id == 1) {
+          throw Exception(
+            'Server belum diperbarui untuk mengedit armada utama (ID 1). Deploy ulang backend agar endpoint PUT aktif.',
+          );
+        }
+        final existingList = await getVehicles();
+        final dup = existingList.any(
+          (v) => v.id != id && v.plate.toUpperCase() == cleanPlate,
+        );
+        if (dup) {
+          throw Exception('Kendaraan dengan plat nomor tersebut sudah terdaftar');
+        }
+        final deleted = await deleteVehicle(id);
+        if (!deleted) {
+          throw Exception('Gagal memperbarui kendaraan di server');
+        }
+        return await addVehicle(
+          name: cleanName,
+          plate: cleanPlate,
+          isMotor: isMotor,
+        );
+      }
+      throw Exception(data['message'] ?? 'Gagal memperbarui kendaraan');
+    } catch (e) {
+      throw handleNetworkError(e, 'Perbarui armada');
+    }
+  }
+
   static Future<bool> deleteVehicle(int id) async {
     if (useLocalDatabase) {
       await Future<void>.delayed(const Duration(milliseconds: 200));
@@ -443,8 +515,15 @@ class ApiService {
 
     try {
       final url = Uri.parse('$baseUrl/api/vehicles/$id');
-      final response =
-          await http.delete(url, headers: _headers).timeout(requestTimeout);
+      var response = await http
+          .delete(url, headers: _headers)
+          .timeout(requestTimeout);
+      if (response.statusCode == 401 && token != null) {
+        token = null;
+        response = await http
+            .delete(url, headers: _headers)
+            .timeout(requestTimeout);
+      }
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
@@ -468,12 +547,14 @@ class ApiService {
     try {
       final ts = DateTime.now().millisecondsSinceEpoch;
       final url = Uri.parse('$baseUrl/api/positions/$vehicleId?_t=$ts');
-      var response =
-          await http.get(url, headers: _headers).timeout(requestTimeout);
+      var response = await http
+          .get(url, headers: _headers)
+          .timeout(requestTimeout);
       if (response.statusCode == 401 && token != null) {
         token = null;
-        response =
-            await http.get(url, headers: _headers).timeout(requestTimeout);
+        response = await http
+            .get(url, headers: _headers)
+            .timeout(requestTimeout);
       }
 
       if (response.statusCode == 200) {
@@ -507,12 +588,14 @@ class ApiService {
       final url = Uri.parse(
         '$baseUrl/api/positions/$vehicleId/history?limit=$limit&_t=$ts',
       );
-      var response =
-          await http.get(url, headers: _headers).timeout(requestTimeout);
+      var response = await http
+          .get(url, headers: _headers)
+          .timeout(requestTimeout);
       if (response.statusCode == 401 && token != null) {
         token = null;
-        response =
-            await http.get(url, headers: _headers).timeout(requestTimeout);
+        response = await http
+            .get(url, headers: _headers)
+            .timeout(requestTimeout);
       }
 
       if (response.statusCode == 200) {
@@ -586,8 +669,11 @@ class ApiService {
   }
 
   // Kirim perintah kontrol IoT ke perangkat ESP32 melalui antrean server
-  static Future<bool> _sendVehicleControl(int vehicleId, String action,
-      [Map<String, dynamic>? body]) async {
+  static Future<bool> _sendVehicleControl(
+    int vehicleId,
+    String action, [
+    Map<String, dynamic>? body,
+  ]) async {
     if (useLocalDatabase) return true;
     try {
       final url = Uri.parse('$baseUrl/api/vehicles/$vehicleId/$action');
@@ -618,12 +704,14 @@ class ApiService {
       final url = Uri.parse(
         '$baseUrl/api/positions/$vehicleId/history?limit=$limit&_t=$ts',
       );
-      var response =
-          await http.get(url, headers: _headers).timeout(requestTimeout);
+      var response = await http
+          .get(url, headers: _headers)
+          .timeout(requestTimeout);
       if (response.statusCode == 401 && token != null) {
         token = null;
-        response =
-            await http.get(url, headers: _headers).timeout(requestTimeout);
+        response = await http
+            .get(url, headers: _headers)
+            .timeout(requestTimeout);
       }
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body) as Map<String, dynamic>;
@@ -632,7 +720,8 @@ class ApiService {
               .map((e) => e as Map<String, dynamic>)
               .toList();
           if (history.isEmpty) {
-            final lastPos = data['lastPosition'] as Map<String, dynamic>? ??
+            final lastPos =
+                data['lastPosition'] as Map<String, dynamic>? ??
                 await getLatestPosition(vehicleId);
             if (lastPos != null) {
               history.add(lastPos);
@@ -641,7 +730,8 @@ class ApiService {
           return {
             'history': history,
             'telemetry':
-                (data['telemetry'] as Map<String, dynamic>?) ?? <String, dynamic>{},
+                (data['telemetry'] as Map<String, dynamic>?) ??
+                <String, dynamic>{},
           };
         }
       }
@@ -689,33 +779,23 @@ class ApiService {
     if (zeroTiltDeg != null) {
       payload['zeroTiltDeg'] = zeroTiltDeg;
     }
-    return _sendVehicleControl(
-      vehicleId,
-      'shake-sensitivity',
-      payload,
-    );
+    return _sendVehicleControl(vehicleId, 'shake-sensitivity', payload);
   }
 
   static Future<bool> simulateShake(
     int vehicleId, {
     double impactG = 1.68,
     double tiltDeg = 19.5,
-  }) =>
-      _sendVehicleControl(
-        vehicleId,
-        'simulate-shake',
-        {'impactG': impactG, 'tiltDeg': tiltDeg},
-      );
+  }) => _sendVehicleControl(vehicleId, 'simulate-shake', {
+    'impactG': impactG,
+    'tiltDeg': tiltDeg,
+  });
 
   static Future<bool> simulateMove40m(
     int vehicleId, {
     double distanceM = 42.0,
   }) =>
-      _sendVehicleControl(
-        vehicleId,
-        'simulate-move',
-        {'distanceM': distanceM},
-      );
+      _sendVehicleControl(vehicleId, 'simulate-move', {'distanceM': distanceM});
 
   static bool resetLocalPassword({
     required String username,
@@ -738,8 +818,9 @@ class ApiService {
     }
     try {
       final url = Uri.parse('$baseUrl/api/vehicles/$vehicleId/history');
-      final response =
-          await http.delete(url, headers: _headers).timeout(requestTimeout);
+      final response = await http
+          .delete(url, headers: _headers)
+          .timeout(requestTimeout);
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body) as Map<String, dynamic>;
         return data['success'] == true;

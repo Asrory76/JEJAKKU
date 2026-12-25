@@ -1,7 +1,9 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
+
 import '../../core/constants/app_colors.dart';
 import '../../models/vehicle_model.dart';
 import '../../services/api_service.dart';
@@ -25,6 +27,7 @@ class _TrackingPageState extends State<TrackingPage>
 
   late final MapController _mapController;
   late final AnimationController _markerAnimController;
+  final ScrollController _panelScrollController = ScrollController();
   Timer? _pollTimer;
 
   List<LatLng> _route = [];
@@ -35,18 +38,19 @@ class _TrackingPageState extends State<TrackingPage>
   bool _isMapReady = false;
   bool _followLive = true;
   bool _isSatelliteMap = false;
+  bool _isPanelExpanded = false;
   bool _isLoading = false;
   bool _isFetching = false;
   bool _hasCenteredOnce = false;
   bool _isFindingBike = false;
   Timer? _findBikeTimer;
+  bool _isParkingBusy = false;
   bool? _optimisticParkingMode;
   Timer? _parkingSyncTimer;
   bool _crashDialogShown = false;
   bool _movedDialogShown = false;
   bool _wasShakeAlert = false;
-  DateTime? _lastPollSuccessAt;
-  String _currentAddress = 'Menunggu sinyal GPS ESP32...';
+  String _currentAddress = 'Menunggu sinyal GPS...';
   Map<String, dynamic> _telemetry = {};
 
   @override
@@ -115,10 +119,7 @@ class _TrackingPageState extends State<TrackingPage>
     if (!moved) {
       if (forceCenter && _isMapReady) {
         final zoom = _mapController.camera.zoom;
-        _mapController.move(
-          target,
-          zoom < 15.0 ? _defaultLiveZoom : zoom,
-        );
+        _mapController.move(target, zoom < 15.0 ? _defaultLiveZoom : zoom);
       }
       return;
     }
@@ -149,6 +150,14 @@ class _TrackingPageState extends State<TrackingPage>
     });
   }
 
+  void _setPanelExpanded(bool value) {
+    if (_isPanelExpanded == value) return;
+    setState(() => _isPanelExpanded = value);
+    if (!value && _panelScrollController.hasClients) {
+      _panelScrollController.jumpTo(0);
+    }
+  }
+
   void _onShakeSettingsRevision() {
     if (mounted) setState(() {});
   }
@@ -159,6 +168,7 @@ class _TrackingPageState extends State<TrackingPage>
     _pollTimer?.cancel();
     _findBikeTimer?.cancel();
     _parkingSyncTimer?.cancel();
+    _panelScrollController.dispose();
     _markerAnimController.dispose();
     super.dispose();
   }
@@ -189,7 +199,12 @@ class _TrackingPageState extends State<TrackingPage>
       LatLng? newestTarget;
       setState(() {
         _telemetry = telemetry;
-        _lastPollSuccessAt = DateTime.now();
+        if (_optimisticParkingMode != null &&
+            telemetry.containsKey('parkingMode') &&
+            telemetry['parkingMode'] == _optimisticParkingMode) {
+          _optimisticParkingMode = null;
+          _parkingSyncTimer?.cancel();
+        }
         if (fetchedPoints.isNotEmpty) {
           _route = fetchedPoints;
           newestTarget = fetchedPoints.last;
@@ -219,7 +234,8 @@ class _TrackingPageState extends State<TrackingPage>
       if (isCrash && !_crashDialogShown && mounted) {
         _crashDialogShown = true;
         final double gVal = (telemetry['impactG'] as num?)?.toDouble() ?? 0.0;
-        final double tiltVal = (telemetry['tiltDeg'] as num?)?.toDouble() ?? 0.0;
+        final double tiltVal =
+            (telemetry['tiltDeg'] as num?)?.toDouble() ?? 0.0;
         _showCrashAlertDialog(gVal, tiltVal);
       } else if (!isCrash) {
         _crashDialogShown = false;
@@ -291,7 +307,11 @@ class _TrackingPageState extends State<TrackingPage>
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         title: const Row(
           children: [
-            Icon(Icons.warning_amber_rounded, color: AppColors.danger, size: 28),
+            Icon(
+              Icons.warning_amber_rounded,
+              color: AppColors.danger,
+              size: 28,
+            ),
             SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -310,8 +330,11 @@ class _TrackingPageState extends State<TrackingPage>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Sensor GY-521 MPU6050 pada ${widget.vehicle.name} (${widget.vehicle.plate}) mendeteksi benturan keras atau kendaraan jatuh.',
-              style: const TextStyle(fontSize: 13, color: AppColors.textPrimary),
+              'Sensor benturan pada ${widget.vehicle.name} (${widget.vehicle.plate}) mendeteksi benturan keras atau kendaraan jatuh.',
+              style: const TextStyle(
+                fontSize: 13,
+                color: AppColors.textPrimary,
+              ),
             ),
             const SizedBox(height: 12),
             Container(
@@ -345,7 +368,11 @@ class _TrackingPageState extends State<TrackingPage>
                       ),
                     ],
                   ),
-                  Container(width: 1, height: 32, color: const Color(0xFFF5B7B1)),
+                  Container(
+                    width: 1,
+                    height: 32,
+                    color: const Color(0xFFF5B7B1),
+                  ),
                   Column(
                     children: [
                       const Text(
@@ -372,7 +399,10 @@ class _TrackingPageState extends State<TrackingPage>
             const SizedBox(height: 10),
             Text(
               'Lokasi terakhir: $_currentAddress',
-              style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
+              style: const TextStyle(
+                fontSize: 11.5,
+                color: AppColors.textSecondary,
+              ),
             ),
           ],
         ),
@@ -392,7 +422,7 @@ class _TrackingPageState extends State<TrackingPage>
               Navigator.pop(ctx);
               _sendAction(
                 ApiService.turnOffBuzzer,
-                'Alarm kecelakaan & buzzer dimatikan pada ESP32',
+                'Alarm kecelakaan & buzzer dimatikan',
               );
             },
           ),
@@ -449,7 +479,7 @@ class _TrackingPageState extends State<TrackingPage>
               Navigator.pop(ctx);
               _sendAction(
                 ApiService.turnOffBuzzer,
-                'Alarm anti-geser & buzzer dimatikan pada ESP32',
+                'Alarm anti-geser & buzzer dimatikan',
               );
             },
           ),
@@ -508,8 +538,9 @@ class _TrackingPageState extends State<TrackingPage>
   }
 
   Future<void> _showSpeedLimitDialog(double currentLimit) async {
-    final controller =
-        TextEditingController(text: currentLimit.toStringAsFixed(0));
+    final controller = TextEditingController(
+      text: currentLimit.toStringAsFixed(0),
+    );
     final chosen = await showDialog<double>(
       context: context,
       builder: (ctx) {
@@ -592,10 +623,7 @@ class _TrackingPageState extends State<TrackingPage>
     final LatLng latestPoint =
         _animatedPoint ?? (_route.isNotEmpty ? _route.last : jogjaDefault);
     final List<LatLng> liveRoutePoints = _route.length > 1
-        ? <LatLng>[
-            ..._route.sublist(0, _route.length - 1),
-            latestPoint,
-          ]
+        ? <LatLng>[..._route.sublist(0, _route.length - 1), latestPoint]
         : List<LatLng>.of(_route);
 
     final double speedKmh = (_telemetry['speedKmh'] as num?)?.toDouble() ?? 0.0;
@@ -636,7 +664,8 @@ class _TrackingPageState extends State<TrackingPage>
     final bool buzzerOn = _telemetry['buzzerOn'] == true;
     final double oilProgress = (oilKm / oilLimitKm).clamp(0.0, 1.0);
     final double remainKm = oilLimitKm - oilKm;
-    final bool hasAnyAlert = crashAlert ||
+    final bool hasAnyAlert =
+        crashAlert ||
         moved40m ||
         shakeAlert ||
         overspeed ||
@@ -648,7 +677,7 @@ class _TrackingPageState extends State<TrackingPage>
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
         title: Text(
-          'JEJAKKU (DEMO) • ${widget.vehicle.name}',
+          'JEJAKKU • ${widget.vehicle.name}',
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
         ),
         actions: [
@@ -728,21 +757,24 @@ class _TrackingPageState extends State<TrackingPage>
                       useRadiusInMeter: true,
                       color: (moved40m ? AppColors.danger : AppColors.warning)
                           .withValues(alpha: 0.16),
-                      borderColor:
-                          moved40m ? AppColors.danger : AppColors.warning,
+                      borderColor: moved40m
+                          ? AppColors.danger
+                          : AppColors.warning,
                       borderStrokeWidth: 2,
                     ),
                   CircleMarker(
                     point: latestPoint,
                     radius: 18,
-                    color: ((crashAlert || moved40m || buzzerOn)
-                            ? AppColors.danger
-                            : AppColors.primary)
-                        .withValues(alpha: 0.18),
-                    borderColor: ((crashAlert || moved40m || buzzerOn)
-                            ? AppColors.danger
-                            : AppColors.primary)
-                        .withValues(alpha: 0.45),
+                    color:
+                        ((crashAlert || moved40m || buzzerOn)
+                                ? AppColors.danger
+                                : AppColors.primary)
+                            .withValues(alpha: 0.18),
+                    borderColor:
+                        ((crashAlert || moved40m || buzzerOn)
+                                ? AppColors.danger
+                                : AppColors.primary)
+                            .withValues(alpha: 0.45),
                     borderStrokeWidth: 1.5,
                   ),
                 ],
@@ -767,8 +799,9 @@ class _TrackingPageState extends State<TrackingPage>
                       height: 36,
                       child: Container(
                         decoration: BoxDecoration(
-                          color:
-                              moved40m ? AppColors.danger : AppColors.warning,
+                          color: moved40m
+                              ? AppColors.danger
+                              : AppColors.warning,
                           shape: BoxShape.circle,
                           border: Border.all(color: Colors.white, width: 2),
                         ),
@@ -827,8 +860,8 @@ class _TrackingPageState extends State<TrackingPage>
                             crashAlert
                                 ? Icons.warning_amber_rounded
                                 : (widget.vehicle.isMotor
-                                    ? Icons.two_wheeler_rounded
-                                    : Icons.directions_car_rounded),
+                                      ? Icons.two_wheeler_rounded
+                                      : Icons.directions_car_rounded),
                             color: Colors.white,
                             size: 22,
                           ),
@@ -854,78 +887,35 @@ class _TrackingPageState extends State<TrackingPage>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.96),
-                    borderRadius: BorderRadius.circular(14),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.12),
-                        blurRadius: 10,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 10,
-                        height: 10,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: ApiService.useLocalDatabase
-                              ? AppColors.warning
-                              : (gpsFix
-                                  ? AppColors.success
-                                  : (isOnline
-                                      ? AppColors.warning
-                                      : AppColors.danger)),
+                if (ApiService.useLocalDatabase) ...[
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.96),
+                      borderRadius: BorderRadius.circular(AppRadii.md),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.12),
+                          blurRadius: 10,
+                          offset: const Offset(0, 3),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              ApiService.useLocalDatabase
-                                  ? 'MODE OFFLINE HP (Data Statis)'
-                                  : (gpsFix
-                                      ? 'LIVE GPS AKTIF • $sats SAT'
-                                      : (isOnline
-                                          ? 'ESP32 ONLINE • Cari Satelit ($sats SAT)'
-                                          : 'MENUNGGU DATA ESP32')),
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w900,
-                                color: ApiService.useLocalDatabase
-                                    ? AppColors.warning
-                                    : (gpsFix
-                                        ? AppColors.primary
-                                        : (isOnline
-                                            ? AppColors.warning
-                                            : AppColors.danger)),
-                              ),
+                      ],
+                    ),
+                    child: Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'MODE OFFLINE HP (Data Statis)',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w900,
+                              color: AppColors.warning,
                             ),
-                            const SizedBox(height: 1),
-                            Text(
-                              '${latestPoint.latitude.toStringAsFixed(6)}, ${latestPoint.longitude.toStringAsFixed(6)}'
-                              '${_lastPollSuccessAt != null ? ' • ${_lastPollSuccessAt!.hour.toString().padLeft(2, '0')}:${_lastPollSuccessAt!.minute.toString().padLeft(2, '0')}:${_lastPollSuccessAt!.second.toString().padLeft(2, '0')}' : ''}',
-                              style: const TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textSecondary,
-                                fontFeatures: [FontFeature.tabularFigures()],
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
-                      ),
-                      if (ApiService.useLocalDatabase)
                         SizedBox(
                           height: 44,
                           child: TextButton(
@@ -937,8 +927,9 @@ class _TrackingPageState extends State<TrackingPage>
                               ),
                               minimumSize: const Size(44, 44),
                               shape: RoundedRectangleBorder(
-                                borderRadius:
-                                    BorderRadius.circular(AppRadii.md),
+                                borderRadius: BorderRadius.circular(
+                                  AppRadii.md,
+                                ),
                               ),
                             ),
                             onPressed: () {
@@ -956,71 +947,13 @@ class _TrackingPageState extends State<TrackingPage>
                               ),
                             ),
                           ),
-                        )
-                      else
-                        Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(AppRadii.md),
-                            onTap: () {
-                              setState(() => _followLive = !_followLive);
-                              if (_followLive && _isMapReady) {
-                                final zoom = _mapController.camera.zoom;
-                                _mapController.move(
-                                  latestPoint,
-                                  zoom < 15.5 ? _defaultLiveZoom : zoom,
-                                );
-                              }
-                            },
-                            child: Container(
-                              constraints: const BoxConstraints(
-                                minWidth: 44,
-                                minHeight: 44,
-                              ),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 11,
-                              ),
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: _followLive
-                                    ? AppColors.primary
-                                    : AppColors.primaryLight,
-                                borderRadius:
-                                    BorderRadius.circular(AppRadii.md),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    _followLive
-                                        ? Icons.my_location_rounded
-                                        : Icons.pan_tool_alt_rounded,
-                                    size: 14,
-                                    color: _followLive
-                                        ? Colors.white
-                                        : AppColors.primaryDark,
-                                  ),
-                                  const SizedBox(width: 5),
-                                  Text(
-                                    _followLive ? 'Auto-Follow' : 'Ikuti Live',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold,
-                                      color: _followLive
-                                          ? Colors.white
-                                          : AppColors.primaryDark,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
                         ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                if (!ApiService.useLocalDatabase && isOnline && !gpsFix) ...[
                   const SizedBox(height: 6),
+                ],
+                if (!ApiService.useLocalDatabase && isOnline && !gpsFix) ...[
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 11,
@@ -1055,8 +988,8 @@ class _TrackingPageState extends State<TrackingPage>
                       ],
                     ),
                   ),
+                  const SizedBox(height: 6),
                 ],
-                const SizedBox(height: 6),
                 Row(
                   children: [
                     Expanded(
@@ -1138,8 +1071,8 @@ class _TrackingPageState extends State<TrackingPage>
                     Expanded(
                       child: ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          foregroundColor: Colors.white,
+                          backgroundColor: Colors.white.withValues(alpha: 0.96),
+                          foregroundColor: AppColors.primaryDark,
                           minimumSize: const Size(44, 44),
                           elevation: 1,
                           padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -1189,7 +1122,7 @@ class _TrackingPageState extends State<TrackingPage>
             width: isWideScreen ? 460 : null,
             bottom: 14,
             child: Container(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.fromLTRB(14, 6, 14, 14),
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(AppRadii.lg),
@@ -1205,627 +1138,983 @@ class _TrackingPageState extends State<TrackingPage>
                   ),
                 ],
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (hasAnyAlert)
-                    Container(
-                      width: double.infinity,
-                      margin: const EdgeInsets.only(bottom: 10),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 8,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(context).height * 0.62,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => _setPanelExpanded(!_isPanelExpanded),
+                      onVerticalDragEnd: (d) {
+                        final v = d.primaryVelocity ?? 0;
+                        if (v > 200) _setPanelExpanded(false);
+                        if (v < -200) _setPanelExpanded(true);
+                      },
+                      child: Semantics(
+                        button: true,
+                        label: _isPanelExpanded
+                            ? 'Geser ke bawah untuk menutup'
+                            : 'Geser ke atas untuk fitur lainnya',
+                        child: SizedBox(
+                          height: 28,
+                          width: double.infinity,
+                          child: Center(
+                            child: Container(
+                              width: 40,
+                              height: 4,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFCBD5E1),
+                                borderRadius: BorderRadius.circular(99),
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
-                      decoration: BoxDecoration(
-                        color: crashAlert
-                            ? AppColors.danger
-                            : const Color(0xFFFDECEC),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: AppColors.danger),
-                      ),
-                      child: crashAlert
-                          ? Row(
-                              children: [
-                                const Icon(
-                                  Icons.warning_amber_rounded,
-                                  color: Colors.white,
-                                  size: 22,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
+                    ),
+                    Flexible(
+                      child: NotificationListener<OverscrollNotification>(
+                        onNotification: (n) {
+                          if (_isPanelExpanded &&
+                              n.overscroll < -6 &&
+                              n.dragDetails != null) {
+                            _setPanelExpanded(false);
+                          }
+                          return false;
+                        },
+                        child: SingleChildScrollView(
+                          controller: _panelScrollController,
+                          physics: const AlwaysScrollableScrollPhysics(
+                            parent: ClampingScrollPhysics(),
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (hasAnyAlert)
+                                Container(
+                                  width: double.infinity,
+                                  margin: const EdgeInsets.only(bottom: 10),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 8,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: crashAlert
+                                        ? AppColors.danger
+                                        : const Color(0xFFFDECEC),
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(color: AppColors.danger),
+                                  ),
                                   child: Column(
                                     crossAxisAlignment:
-                                        CrossAxisAlignment.start,
+                                        CrossAxisAlignment.stretch,
                                     children: [
-                                      const Text(
-                                        'DARURAT: KECELAKAAN TERDETEKSI!',
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w900,
+                                      crashAlert
+                                          ? Row(
+                                              children: [
+                                                const Icon(
+                                                  Icons.warning_amber_rounded,
+                                                  color: Colors.white,
+                                                  size: 22,
+                                                ),
+                                                const SizedBox(width: 8),
+                                                Expanded(
+                                                  child: Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    children: [
+                                                      const Text(
+                                                        'DARURAT: KECELAKAAN TERDETEKSI!',
+                                                        style: TextStyle(
+                                                          color: Colors.white,
+                                                          fontSize: 12,
+                                                          fontWeight:
+                                                              FontWeight.w900,
+                                                        ),
+                                                      ),
+                                                      Text(
+                                                        'G-Force: ${impactG.toStringAsFixed(2)} G • Sudut Miring: ${tiltDeg.toStringAsFixed(1)}°',
+                                                        style: const TextStyle(
+                                                          color: Colors.white,
+                                                          fontSize: 11,
+                                                          fontWeight:
+                                                              FontWeight.w600,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ],
+                                            )
+                                          : Text(
+                                              moved40m
+                                                  ? 'ALARM AKTIF! Motor digeser ${(parkingDistM >= 40 ? parkingDistM : 40).toStringAsFixed(0)} m (batas 40m)!'
+                                                  : (shakeAlert
+                                                        ? 'GUNCANGAN TERDETEKSI! ${BackgroundAlertService.describeTrigger(impactG: impactG, tiltDeg: tiltDeg, speedKmh: speedKmh)}'
+                                                        : (overspeed
+                                                              ? 'OVERSPEED! ${speedKmh.toStringAsFixed(1)} km/j melebihi batas ${speedLimitKmh.toStringAsFixed(0)} km/j!'
+                                                              : (oilAlert
+                                                                    ? (buzzerOn
+                                                                          ? 'BUZZER AKTIF! Sudah 2.000 km, waktunya ganti oli!'
+                                                                          : 'Pengingat: Sudah mencapai 2.000 km (Ganti Oli)')
+                                                                    : 'TES BUZZER AKTIF: Tekan Matikan Buzzer untuk berhenti'))),
+                                              style: const TextStyle(
+                                                color: AppColors.danger,
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                              textAlign: TextAlign.center,
+                                            ),
+                                      if (buzzerOn ||
+                                          crashAlert ||
+                                          moved40m) ...[
+                                        const SizedBox(height: 8),
+                                        ElevatedButton.icon(
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: crashAlert
+                                                ? Colors.white
+                                                : AppColors.danger,
+                                            foregroundColor: crashAlert
+                                                ? AppColors.danger
+                                                : Colors.white,
+                                            minimumSize: const Size(44, 44),
+                                            elevation: 0,
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(
+                                                    AppRadii.sm,
+                                                  ),
+                                            ),
+                                          ),
+                                          icon: const Icon(
+                                            Icons.volume_off_rounded,
+                                            size: 16,
+                                          ),
+                                          label: const Text(
+                                            'Matikan Buzzer',
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                          onPressed: () => _sendAction(
+                                            ApiService.turnOffBuzzer,
+                                            'Perintah MATIKAN BUZZER dikirim ke perangkat',
+                                          ),
                                         ),
-                                      ),
-                                      Text(
-                                        'G-Force: ${impactG.toStringAsFixed(2)} G • Sudut Miring: ${tiltDeg.toStringAsFixed(1)}°',
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
+                                      ],
                                     ],
                                   ),
                                 ),
-                              ],
-                            )
-                          : Text(
-                              moved40m
-                                  ? 'ALARM AKTIF! Motor digeser ${(parkingDistM >= 40 ? parkingDistM : 40).toStringAsFixed(0)} m (batas 40m)!'
-                                  : (shakeAlert
-                                      ? 'GUNCANGAN TERDETEKSI! ${BackgroundAlertService.describeTrigger(impactG: impactG, tiltDeg: tiltDeg, speedKmh: speedKmh)}'
-                                      : (overspeed
-                                          ? 'OVERSPEED! ${speedKmh.toStringAsFixed(1)} km/j melebihi batas ${speedLimitKmh.toStringAsFixed(0)} km/j!'
-                                          : (oilAlert
-                                              ? (buzzerOn
-                                                  ? 'BUZZER AKTIF! Sudah 2.000 km, waktunya ganti oli!'
-                                                  : 'Pengingat: Sudah mencapai 2.000 km (Ganti Oli)')
-                                              : 'TES BUZZER AKTIF: Tekan Matikan Buzzer untuk berhenti'))),
-                              style: const TextStyle(
-                                color: AppColors.danger,
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                    ),
 
-                  // Baris Kecepatan, Trip, Total Odometer, Satelit
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _metricBox(
-                          'Kecepatan',
-                          '${speedKmh.toStringAsFixed(1)} km/j',
-                          AppColors.primary,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _metricBox(
-                          'Total Odo',
-                          '${odoKm.toStringAsFixed(1)} km',
-                          AppColors.textPrimary,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _metricBox(
-                          'Trip / Sat',
-                          '${tripDistKm.toStringAsFixed(2)}km • $sats',
-                          AppColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 8),
-
-                  // Baris Sensor MPU6050 (ketuk untuk mengatur sensitivitas guncangan)
-                  Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(AppRadii.md),
-                      onTap: () {
-                        final liveVehicle = widget.vehicle.copyWith(
-                          status: isOnline
-                              ? (gpsFix ? 'connected' : 'searching')
-                              : widget.vehicle.status,
-                          telemetry: _telemetry.isNotEmpty
-                              ? Map<String, dynamic>.from(_telemetry)
-                              : widget.vehicle.telemetry,
-                        );
-                        showShakeSensitivitySheet(
-                          context,
-                          vehicle: liveVehicle,
-                          onUpdated: () {
-                            if (mounted) setState(() {});
-                          },
-                        );
-                      },
-                      child: Container(
-                        constraints: const BoxConstraints(minHeight: 44),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: crashAlert
-                              ? AppColors.dangerLight
-                              : (shakeAlert
-                                  ? AppColors.warningLight
-                                  : AppColors.background),
-                          borderRadius: BorderRadius.circular(AppRadii.md),
-                          border: Border.all(
-                            color: crashAlert
-                                ? AppColors.danger
-                                : (shakeAlert
-                                    ? AppColors.warning
-                                    : const Color(0xFFD2DCE2)),
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              crashAlert
-                                  ? Icons.warning_amber_rounded
-                                  : Icons.sensors_rounded,
-                              size: 16,
-                              color: crashAlert
-                                  ? AppColors.danger
-                                  : (mpuOk
-                                      ? AppColors.primaryDark
-                                      : AppColors.textMuted),
-                            ),
-                            const SizedBox(width: 7),
-                            Expanded(
-                              child: Text(
-                                'MPU6050 • ${impactG.toStringAsFixed(2)} G • ${BackgroundAlertService.effectiveTiltDeg(tiltDeg).toStringAsFixed(1)}° (Batas ${BackgroundAlertService.currentThresholdG.toStringAsFixed(2)}G / ${BackgroundAlertService.currentTiltDeg.toStringAsFixed(0)}°)',
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: crashAlert
-                                      ? AppColors.danger
-                                      : AppColors.textPrimary,
-                                  fontFeatures: const [
-                                    FontFeature.tabularFigures(),
-                                  ],
-                                ),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 7,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: (crashAlert
-                                        ? AppColors.danger
-                                        : (shakeAlert
-                                            ? AppColors.warning
-                                            : (mpuOk
-                                                ? AppColors.success
-                                                : AppColors.textMuted)))
-                                    .withValues(alpha: 0.16),
-                                borderRadius:
-                                    BorderRadius.circular(AppRadii.sm),
-                              ),
-                              child: Text(
-                                crashAlert
-                                    ? 'KECELAKAAN'
-                                    : (shakeAlert
-                                        ? 'GUNCANGAN'
-                                        : (mpuOk ? 'Aktif' : 'Siaga')),
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w800,
-                                  color: crashAlert
-                                      ? AppColors.danger
-                                      : (shakeAlert
-                                          ? AppColors.warning
-                                          : (mpuOk
-                                              ? AppColors.success
-                                              : AppColors.textMuted)),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            const Icon(
-                              Icons.tune_rounded,
-                              size: 16,
-                              color: AppColors.primaryDark,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 10),
-
-                  // Progress Servis Oli 2000 km
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Servis Oli: ${oilKm.toStringAsFixed(1)} / ${oilLimitKm.toStringAsFixed(0)} km',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                      Text(
-                        remainKm > 0
-                            ? 'Sisa ${remainKm.toStringAsFixed(1)} km'
-                            : 'LEWAT ${remainKm.abs().toStringAsFixed(1)} km',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: remainKm <= 0
-                              ? AppColors.danger
-                              : AppColors.primary,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 5),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(99),
-                    child: LinearProgressIndicator(
-                      value: oilProgress,
-                      minHeight: 8,
-                      backgroundColor: AppColors.primaryLight,
-                      color: oilAlert
-                          ? AppColors.danger
-                          : (oilProgress >= 0.8
-                              ? AppColors.warning
-                              : AppColors.primary),
-                    ),
-                  ),
-
-                  const SizedBox(height: 10),
-
-                  // Baris Kontrol Cepat: Kunci Parkir, Cari Motor, Atur Speed Limit
-                  Row(
-                    children: [
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: parkingMode
-                                ? (theftAlert
-                                    ? AppColors.danger
-                                    : AppColors.warning)
-                                : AppColors.primaryLight,
-                            foregroundColor: parkingMode
-                                ? Colors.white
-                                : AppColors.primaryDark,
-                            minimumSize: const Size(44, 44),
-                            elevation: 0,
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 10,
-                              horizontal: 6,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(AppRadii.md),
-                            ),
-                          ),
-                          icon: Icon(
-                            parkingMode
-                                ? Icons.lock_rounded
-                                : Icons.lock_open_rounded,
-                            size: 15,
-                          ),
-                          label: Text(
-                            parkingMode ? 'Terkunci' : 'Parkir',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          onPressed: () async {
-                            final targetMode = !parkingMode;
-                            _parkingSyncTimer?.cancel();
-                            setState(() {
-                              _optimisticParkingMode = targetMode;
-                              _telemetry['parkingMode'] = targetMode;
-                              if (!targetMode) {
-                                _telemetry['theftAlert'] = false;
-                              }
-                            });
-                            final id = widget.vehicle.id;
-                            if (id == null) return;
-                            final ok =
-                                await ApiService.setParkingMode(id, targetMode);
-                            if (!mounted) return;
-                            if (!ok) {
-                              setState(() {
-                                _optimisticParkingMode = null;
-                                _telemetry['parkingMode'] = !targetMode;
-                              });
-                            } else {
-                              _parkingSyncTimer =
-                                  Timer(const Duration(seconds: 5), () {
-                                if (mounted) {
-                                  setState(() => _optimisticParkingMode = null);
-                                }
-                              });
-                            }
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  ok
-                                      ? (targetMode
-                                          ? 'Kunci Parkir (Anti-Maling) DIAKTIFKAN!'
-                                          : 'Kunci Parkir DIMATIKAN')
-                                      : 'Gagal mengirim perintah ke server',
-                                ),
-                                duration: const Duration(seconds: 2),
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: _isFindingBike
-                                ? AppColors.warning
-                                : AppColors.primaryLight,
-                            foregroundColor: _isFindingBike
-                                ? Colors.white
-                                : AppColors.primaryDark,
-                            disabledBackgroundColor: AppColors.warning,
-                            disabledForegroundColor: Colors.white,
-                            minimumSize: const Size(44, 44),
-                            elevation: 0,
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 10,
-                              horizontal: 6,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(AppRadii.md),
-                            ),
-                          ),
-                          icon: const Icon(Icons.campaign_rounded, size: 15),
-                          label: Text(
-                            _isFindingBike ? 'Bunyi...' : 'Cari Motor',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          onPressed: _isFindingBike
-                              ? null
-                              : () async {
-                                  final id = widget.vehicle.id;
-                                  if (id == null) return;
-                                  _findBikeTimer?.cancel();
-                                  setState(() => _isFindingBike = true);
-                                  final ok = await ApiService.findBike(id);
-                                  if (!mounted) return;
-                                  if (ok) {
-                                    // Warna tetap aktif sesuai durasi ESP32 menerima + 3x bunyi buzzer (~2,4 detik)
-                                    _findBikeTimer = Timer(
-                                      const Duration(milliseconds: 2400),
-                                      () {
-                                        if (mounted) {
-                                          setState(
-                                            () => _isFindingBike = false,
-                                          );
-                                        }
-                                      },
-                                    );
-                                  } else {
-                                    setState(() => _isFindingBike = false);
-                                  }
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(
-                                        ok
-                                            ? 'Cari Motor: buzzer berbunyi 3x!'
-                                            : 'Gagal mengirim perintah ke server',
-                                      ),
-                                      duration: const Duration(seconds: 2),
+                              // Baris Kecepatan, Trip, Total Odometer, Satelit
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _metricBox(
+                                      'Kecepatan',
+                                      '${speedKmh.toStringAsFixed(1)} km/j',
+                                      AppColors.textPrimary,
                                     ),
-                                  );
-                                },
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: overspeed
-                                ? AppColors.danger
-                                : AppColors.primaryLight,
-                            foregroundColor: overspeed
-                                ? Colors.white
-                                : AppColors.primaryDark,
-                            minimumSize: const Size(44, 44),
-                            elevation: 0,
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 10,
-                              horizontal: 6,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(AppRadii.md),
-                            ),
-                          ),
-                          icon: const Icon(Icons.speed_rounded, size: 15),
-                          label: Text(
-                            '${speedLimitKmh.toStringAsFixed(0)} km/j',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          onPressed: () => _showSpeedLimitDialog(speedLimitKmh),
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 8),
-
-                  // Tombol Utama: Matikan Buzzer & Reset Oli & Odo
-                  Row(
-                    children: [
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.danger,
-                            foregroundColor: Colors.white,
-                            minimumSize: const Size(44, 46),
-                            padding: const EdgeInsets.symmetric(vertical: 11),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(AppRadii.md),
-                            ),
-                          ),
-                          icon: const Icon(Icons.volume_off_rounded, size: 18),
-                          label: const Text(
-                            'Matikan Buzzer',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          onPressed: () => _sendAction(
-                            ApiService.turnOffBuzzer,
-                            'Perintah MATIKAN BUZZER dikirim ke ESP32',
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primary,
-                            foregroundColor: Colors.white,
-                            minimumSize: const Size(44, 46),
-                            padding: const EdgeInsets.symmetric(vertical: 11),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(AppRadii.md),
-                            ),
-                          ),
-                          icon: const Icon(Icons.build_circle_outlined, size: 18),
-                          label: const Text(
-                            'Reset Oli & Odo',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          onPressed: () async {
-                            final ok = await showDialog<bool>(
-                              context: context,
-                              builder: (ctx) => AlertDialog(
-                                title: const Text('Reset Oli & Odometer?'),
-                                content: const Text(
-                                  'Penghitung servis oli (2.000 km) dan Total Odometer akan dikembalikan ke 0 km.',
-                                ),
-                                actions: [
-                                  TextButton(
-                                    onPressed: () => Navigator.pop(ctx, false),
-                                    child: const Text('Batal'),
                                   ),
-                                  ElevatedButton(
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: AppColors.primary,
-                                      foregroundColor: Colors.white,
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: _metricBox(
+                                      'Total Odo',
+                                      '${odoKm.toStringAsFixed(1)} km',
+                                      AppColors.textPrimary,
                                     ),
-                                    onPressed: () => Navigator.pop(ctx, true),
-                                    child: const Text('Ya, Reset'),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: _metricBox(
+                                      'Trip / Sat',
+                                      '${tripDistKm.toStringAsFixed(2)}km • $sats',
+                                      const Color.fromARGB(255, 0, 0, 0),
+                                    ),
                                   ),
                                 ],
                               ),
-                            );
-                            if (ok == true) {
-                              await _sendAction(
-                                ApiService.resetOdometer,
-                                'Oli & Total Odometer di-reset ke 0 km',
-                              );
-                            }
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
 
-                  const SizedBox(height: 6),
+                              const SizedBox(height: 8),
 
-                  // Kontrol uji cepat simulasi jarak servis oli dan buzzer
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(44, 44),
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                            side: const BorderSide(color: AppColors.primary),
-                          ),
-                          onPressed: () => _sendAction(
-                            (id) => ApiService.simulateOil2000Km(id, km: 2000),
-                            'Simulasi 2.000 km dikirim ke ESP32',
-                          ),
-                          child: const Text(
-                            'Simulasi 2000km',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: OutlinedButton(
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(44, 44),
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                            side: const BorderSide(color: AppColors.primary),
-                          ),
-                          onPressed: () => _sendAction(
-                            ApiService.testBuzzer,
-                            'Perintah TES BUZZER dikirim ke ESP32',
-                          ),
-                          child: const Text(
-                            'Tes Buzzer',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                              // Baris Kontrol Cepat Utama: Parkir, Cari Motor
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: ElevatedButton.icon(
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: parkingMode
+                                            ? (theftAlert
+                                                  ? AppColors.danger
+                                                  : AppColors.warning)
+                                            : AppColors.primaryLight,
+                                        foregroundColor: parkingMode
+                                            ? Colors.white
+                                            : AppColors.primaryDark,
+                                        disabledBackgroundColor: parkingMode
+                                            ? (theftAlert
+                                                  ? AppColors.danger
+                                                  : AppColors.warning)
+                                            : AppColors.primaryLight,
+                                        disabledForegroundColor: parkingMode
+                                            ? Colors.white
+                                            : AppColors.primaryDark,
+                                        minimumSize: const Size(44, 44),
+                                        elevation: 0,
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 10,
+                                          horizontal: 6,
+                                        ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            AppRadii.md,
+                                          ),
+                                        ),
+                                      ),
+                                      icon: Icon(
+                                        parkingMode
+                                            ? Icons.lock_rounded
+                                            : Icons.lock_open_rounded,
+                                        size: 15,
+                                      ),
+                                      label: Text(
+                                        parkingMode ? 'Terkunci' : 'Parkir',
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                      onPressed: _isParkingBusy
+                                          ? null
+                                          : () async {
+                                              final id = widget.vehicle.id;
+                                              final messenger =
+                                                  ScaffoldMessenger.of(context);
+                                              if (id == null) {
+                                                messenger.showSnackBar(
+                                                  const SnackBar(
+                                                    content: Text(
+                                                      'ID kendaraan tidak ditemukan',
+                                                    ),
+                                                  ),
+                                                );
+                                                return;
+                                              }
+                                              final targetMode = !parkingMode;
+                                              _parkingSyncTimer?.cancel();
+                                              setState(() {
+                                                _isParkingBusy = true;
+                                                _optimisticParkingMode =
+                                                    targetMode;
+                                                _telemetry['parkingMode'] =
+                                                    targetMode;
+                                                if (!targetMode) {
+                                                  _telemetry['theftAlert'] =
+                                                      false;
+                                                }
+                                              });
+                                              final ok =
+                                                  await ApiService.setParkingMode(
+                                                    id,
+                                                    targetMode,
+                                                  );
+                                              if (!mounted) return;
+                                              setState(() {
+                                                _isParkingBusy = false;
+                                                if (!ok) {
+                                                  _optimisticParkingMode = null;
+                                                  _telemetry['parkingMode'] =
+                                                      !targetMode;
+                                                }
+                                              });
+                                              if (ok &&
+                                                  !ApiService
+                                                      .useLocalDatabase) {
+                                                // fallback: drop optimistic value if the server never confirms
+                                                _parkingSyncTimer = Timer(
+                                                  const Duration(seconds: 15),
+                                                  () {
+                                                    if (mounted) {
+                                                      setState(
+                                                        () =>
+                                                            _optimisticParkingMode =
+                                                                null,
+                                                      );
+                                                    }
+                                                  },
+                                                );
+                                              }
+                                              messenger.showSnackBar(
+                                                SnackBar(
+                                                  content: Text(
+                                                    ok
+                                                        ? (targetMode
+                                                              ? 'Kunci Parkir (Anti-Maling) DIAKTIFKAN!'
+                                                              : 'Kunci Parkir DIMATIKAN')
+                                                        : 'Gagal mengirim perintah ke server',
+                                                  ),
+                                                  duration: const Duration(
+                                                    seconds: 2,
+                                                  ),
+                                                ),
+                                              );
+                                            },
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: ElevatedButton.icon(
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: _isFindingBike
+                                            ? AppColors.warning
+                                            : AppColors.primaryLight,
+                                        foregroundColor: _isFindingBike
+                                            ? Colors.white
+                                            : AppColors.primaryDark,
+                                        disabledBackgroundColor:
+                                            AppColors.warning,
+                                        disabledForegroundColor: Colors.white,
+                                        minimumSize: const Size(44, 44),
+                                        elevation: 0,
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 10,
+                                          horizontal: 6,
+                                        ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            AppRadii.md,
+                                          ),
+                                        ),
+                                      ),
+                                      icon: const Icon(
+                                        Icons.campaign_rounded,
+                                        size: 15,
+                                      ),
+                                      label: Text(
+                                        _isFindingBike
+                                            ? 'Bunyi...'
+                                            : 'Cari Motor',
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                      onPressed: _isFindingBike
+                                          ? null
+                                          : () async {
+                                              final id = widget.vehicle.id;
+                                              final messenger =
+                                                  ScaffoldMessenger.of(context);
+                                              if (id == null) {
+                                                messenger.showSnackBar(
+                                                  const SnackBar(
+                                                    content: Text(
+                                                      'ID kendaraan tidak ditemukan',
+                                                    ),
+                                                  ),
+                                                );
+                                                return;
+                                              }
+                                              _findBikeTimer?.cancel();
+                                              setState(
+                                                () => _isFindingBike = true,
+                                              );
+                                              final ok =
+                                                  await ApiService.findBike(id);
+                                              if (!mounted) return;
+                                              if (ok) {
+                                                // Warna tetap aktif sesuai durasi ESP32 menerima + 3x bunyi buzzer (~2,4 detik)
+                                                _findBikeTimer = Timer(
+                                                  const Duration(
+                                                    milliseconds: 2400,
+                                                  ),
+                                                  () {
+                                                    if (mounted) {
+                                                      setState(
+                                                        () => _isFindingBike =
+                                                            false,
+                                                      );
+                                                    }
+                                                  },
+                                                );
+                                              } else {
+                                                setState(
+                                                  () => _isFindingBike = false,
+                                                );
+                                              }
+                                              messenger.showSnackBar(
+                                                SnackBar(
+                                                  content: Text(
+                                                    ok
+                                                        ? 'Cari Motor: buzzer berbunyi 3x!'
+                                                        : 'Gagal mengirim perintah ke server',
+                                                  ),
+                                                  duration: const Duration(
+                                                    seconds: 2,
+                                                  ),
+                                                ),
+                                              );
+                                            },
+                                    ),
+                                  ),
+                                ],
+                              ),
 
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.circle,
-                        size: 9,
-                        color: gpsFix
-                            ? AppColors.success
-                            : (isOnline ? AppColors.warning : AppColors.danger),
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          gpsFix
-                              ? 'GPS Aktif • $_currentAddress'
-                              : (isOnline
-                                  ? 'ESP32 Online (Mencari satelit...) • $_currentAddress'
-                                  : 'ESP32 Offline (Belum ada data baru)'),
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: AppColors.textSecondary,
+                              AnimatedSize(
+                                duration: const Duration(milliseconds: 200),
+                                curve: Curves.easeOut,
+                                child: _isPanelExpanded
+                                    ? Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          const SizedBox(height: 10),
+                                          const Divider(
+                                            height: 1,
+                                            color: Color(0xFFE2E8F0),
+                                          ),
+                                          const SizedBox(height: 10),
+
+                                          // Baris Sensor MPU6050 (ketuk untuk mengatur sensitivitas guncangan)
+                                          Material(
+                                            color: Colors.transparent,
+                                            child: InkWell(
+                                              borderRadius:
+                                                  BorderRadius.circular(
+                                                    AppRadii.md,
+                                                  ),
+                                              onTap: () {
+                                                final liveVehicle = widget
+                                                    .vehicle
+                                                    .copyWith(
+                                                      status: isOnline
+                                                          ? (gpsFix
+                                                                ? 'connected'
+                                                                : 'searching')
+                                                          : widget
+                                                                .vehicle
+                                                                .status,
+                                                      telemetry:
+                                                          _telemetry.isNotEmpty
+                                                          ? Map<
+                                                              String,
+                                                              dynamic
+                                                            >.from(_telemetry)
+                                                          : widget
+                                                                .vehicle
+                                                                .telemetry,
+                                                    );
+                                                showShakeSensitivitySheet(
+                                                  context,
+                                                  vehicle: liveVehicle,
+                                                  onUpdated: () {
+                                                    if (mounted)
+                                                      setState(() {});
+                                                  },
+                                                );
+                                              },
+                                              child: Container(
+                                                constraints:
+                                                    const BoxConstraints(
+                                                      minHeight: 44,
+                                                    ),
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 10,
+                                                      vertical: 8,
+                                                    ),
+                                                decoration: BoxDecoration(
+                                                  color: crashAlert
+                                                      ? AppColors.dangerLight
+                                                      : (shakeAlert
+                                                            ? AppColors
+                                                                  .warningLight
+                                                            : AppColors
+                                                                  .background),
+                                                  borderRadius:
+                                                      BorderRadius.circular(
+                                                        AppRadii.md,
+                                                      ),
+                                                  border: Border.all(
+                                                    color: crashAlert
+                                                        ? AppColors.danger
+                                                        : (shakeAlert
+                                                              ? AppColors
+                                                                    .warning
+                                                              : const Color(
+                                                                  0xFFD2DCE2,
+                                                                )),
+                                                  ),
+                                                ),
+                                                child: Row(
+                                                  children: [
+                                                    Icon(
+                                                      crashAlert
+                                                          ? Icons
+                                                                .warning_amber_rounded
+                                                          : Icons
+                                                                .sensors_rounded,
+                                                      size: 16,
+                                                      color: crashAlert
+                                                          ? AppColors.danger
+                                                          : (mpuOk
+                                                                ? AppColors
+                                                                      .primaryDark
+                                                                : AppColors
+                                                                      .textMuted),
+                                                    ),
+                                                    const SizedBox(width: 7),
+                                                    Expanded(
+                                                      child: Text(
+                                                        'Sensor • ${impactG.toStringAsFixed(2)} G • ${BackgroundAlertService.effectiveTiltDeg(tiltDeg).toStringAsFixed(1)}°',
+                                                        style: TextStyle(
+                                                          fontSize: 11.5,
+                                                          fontWeight:
+                                                              FontWeight.w700,
+                                                          color: crashAlert
+                                                              ? AppColors.danger
+                                                              : AppColors
+                                                                    .textPrimary,
+                                                          fontFeatures: const [
+                                                            FontFeature.tabularFigures(),
+                                                          ],
+                                                        ),
+                                                        overflow: TextOverflow
+                                                            .ellipsis,
+                                                      ),
+                                                    ),
+                                                    const SizedBox(width: 6),
+                                                    Container(
+                                                      padding:
+                                                          const EdgeInsets.symmetric(
+                                                            horizontal: 7,
+                                                            vertical: 3,
+                                                          ),
+                                                      decoration: BoxDecoration(
+                                                        color:
+                                                            (crashAlert
+                                                                    ? AppColors
+                                                                          .danger
+                                                                    : (shakeAlert
+                                                                          ? AppColors.warning
+                                                                          : (mpuOk
+                                                                                ? AppColors.success
+                                                                                : AppColors.textMuted)))
+                                                                .withValues(
+                                                                  alpha: 0.16,
+                                                                ),
+                                                        borderRadius:
+                                                            BorderRadius.circular(
+                                                              AppRadii.sm,
+                                                            ),
+                                                      ),
+                                                      child: Text(
+                                                        crashAlert
+                                                            ? 'KECELAKAAN'
+                                                            : (shakeAlert
+                                                                  ? 'GUNCANGAN'
+                                                                  : (mpuOk
+                                                                        ? 'Aktif'
+                                                                        : 'Siaga')),
+                                                        style: TextStyle(
+                                                          fontSize: 10,
+                                                          fontWeight:
+                                                              FontWeight.w800,
+                                                          color: crashAlert
+                                                              ? AppColors.danger
+                                                              : (shakeAlert
+                                                                    ? AppColors
+                                                                          .warning
+                                                                    : (mpuOk
+                                                                          ? AppColors.success
+                                                                          : AppColors.textMuted)),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    const SizedBox(width: 6),
+                                                    const Icon(
+                                                      Icons.tune_rounded,
+                                                      size: 16,
+                                                      color:
+                                                          AppColors.primaryDark,
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+
+                                          const SizedBox(height: 10),
+
+                                          // Progress Servis Oli 2000 km
+                                          Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.spaceBetween,
+                                            children: [
+                                              Text(
+                                                'Servis Oli: ${oilKm.toStringAsFixed(1)} / ${oilLimitKm.toStringAsFixed(0)} km',
+                                                style: const TextStyle(
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: AppColors.textPrimary,
+                                                ),
+                                              ),
+                                              Text(
+                                                remainKm > 0
+                                                    ? 'Sisa ${remainKm.toStringAsFixed(1)} km'
+                                                    : 'LEWAT ${remainKm.abs().toStringAsFixed(1)} km',
+                                                style: TextStyle(
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: remainKm <= 0
+                                                      ? AppColors.danger
+                                                      : AppColors.primary,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 5),
+                                          ClipRRect(
+                                            borderRadius: BorderRadius.circular(
+                                              99,
+                                            ),
+                                            child: LinearProgressIndicator(
+                                              value: oilProgress,
+                                              minHeight: 8,
+                                              backgroundColor:
+                                                  AppColors.primaryLight,
+                                              color: oilAlert
+                                                  ? AppColors.danger
+                                                  : (oilProgress >= 0.8
+                                                        ? AppColors.warning
+                                                        : AppColors.primary),
+                                            ),
+                                          ),
+
+                                          const SizedBox(height: 10),
+
+                                          // Baris A: Batas Kecepatan & Matikan Buzzer
+                                          Row(
+                                            children: [
+                                              Expanded(
+                                                child: ElevatedButton.icon(
+                                                  style: ElevatedButton.styleFrom(
+                                                    backgroundColor: overspeed
+                                                        ? AppColors.danger
+                                                        : AppColors
+                                                              .primaryLight,
+                                                    foregroundColor: overspeed
+                                                        ? Colors.white
+                                                        : AppColors.primaryDark,
+                                                    minimumSize: const Size(
+                                                      44,
+                                                      44,
+                                                    ),
+                                                    elevation: 0,
+                                                    padding:
+                                                        const EdgeInsets.symmetric(
+                                                          vertical: 10,
+                                                          horizontal: 6,
+                                                        ),
+                                                    shape: RoundedRectangleBorder(
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            AppRadii.md,
+                                                          ),
+                                                    ),
+                                                  ),
+                                                  icon: const Icon(
+                                                    Icons.speed_rounded,
+                                                    size: 16,
+                                                  ),
+                                                  label: Text(
+                                                    'Batas ${speedLimitKmh.toStringAsFixed(0)} km/j',
+                                                    style: const TextStyle(
+                                                      fontSize: 11.5,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                    ),
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                  ),
+                                                  onPressed: () =>
+                                                      _showSpeedLimitDialog(
+                                                        speedLimitKmh,
+                                                      ),
+                                                ),
+                                              ),
+                                              const SizedBox(width: 8),
+                                              Expanded(
+                                                child: ElevatedButton.icon(
+                                                  style: ElevatedButton.styleFrom(
+                                                    backgroundColor:
+                                                        AppColors.danger,
+                                                    foregroundColor:
+                                                        Colors.white,
+                                                    minimumSize: const Size(
+                                                      44,
+                                                      44,
+                                                    ),
+                                                    elevation: 0,
+                                                    padding:
+                                                        const EdgeInsets.symmetric(
+                                                          vertical: 10,
+                                                          horizontal: 6,
+                                                        ),
+                                                    shape: RoundedRectangleBorder(
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            AppRadii.md,
+                                                          ),
+                                                    ),
+                                                  ),
+                                                  icon: const Icon(
+                                                    Icons.volume_off_rounded,
+                                                    size: 16,
+                                                  ),
+                                                  label: const Text(
+                                                    'Matikan Buzzer',
+                                                    style: TextStyle(
+                                                      fontSize: 11.5,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                    ),
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                  ),
+                                                  onPressed: () => _sendAction(
+                                                    ApiService.turnOffBuzzer,
+                                                    'Perintah MATIKAN BUZZER dikirim ke perangkat',
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+
+                                          const SizedBox(height: 8),
+
+                                          // Baris B: Reset Oli & Odo & Tes Buzzer
+                                          Row(
+                                            children: [
+                                              Expanded(
+                                                child: ElevatedButton.icon(
+                                                  style: ElevatedButton.styleFrom(
+                                                    backgroundColor:
+                                                        AppColors.primary,
+                                                    foregroundColor:
+                                                        Colors.white,
+                                                    minimumSize: const Size(
+                                                      44,
+                                                      44,
+                                                    ),
+                                                    elevation: 0,
+                                                    padding:
+                                                        const EdgeInsets.symmetric(
+                                                          vertical: 10,
+                                                          horizontal: 6,
+                                                        ),
+                                                    shape: RoundedRectangleBorder(
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            AppRadii.md,
+                                                          ),
+                                                    ),
+                                                  ),
+                                                  icon: const Icon(
+                                                    Icons.build_circle_outlined,
+                                                    size: 16,
+                                                  ),
+                                                  label: const Text(
+                                                    'Reset Oli & Odo',
+                                                    style: TextStyle(
+                                                      fontSize: 11.5,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                    ),
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                  ),
+                                                  onPressed: () async {
+                                                    final ok = await showDialog<bool>(
+                                                      context: context,
+                                                      builder: (ctx) => AlertDialog(
+                                                        title: const Text(
+                                                          'Reset Oli & Odometer?',
+                                                        ),
+                                                        content: const Text(
+                                                          'Penghitung servis oli (2.000 km) dan Total Odometer akan dikembalikan ke 0 km.',
+                                                        ),
+                                                        actions: [
+                                                          TextButton(
+                                                            onPressed: () =>
+                                                                Navigator.pop(
+                                                                  ctx,
+                                                                  false,
+                                                                ),
+                                                            child: const Text(
+                                                              'Batal',
+                                                            ),
+                                                          ),
+                                                          ElevatedButton(
+                                                            style: ElevatedButton.styleFrom(
+                                                              backgroundColor:
+                                                                  AppColors
+                                                                      .primary,
+                                                              foregroundColor:
+                                                                  Colors.white,
+                                                            ),
+                                                            onPressed: () =>
+                                                                Navigator.pop(
+                                                                  ctx,
+                                                                  true,
+                                                                ),
+                                                            child: const Text(
+                                                              'Ya, Reset',
+                                                            ),
+                                                          ),
+                                                        ],
+                                                      ),
+                                                    );
+                                                    if (ok == true) {
+                                                      await _sendAction(
+                                                        ApiService
+                                                            .resetOdometer,
+                                                        'Oli & Total Odometer di-reset ke 0 km',
+                                                      );
+                                                    }
+                                                  },
+                                                ),
+                                              ),
+                                              const SizedBox(width: 8),
+                                              Expanded(
+                                                child: OutlinedButton(
+                                                  style: OutlinedButton.styleFrom(
+                                                    foregroundColor:
+                                                        AppColors.primary,
+                                                    minimumSize: const Size(
+                                                      44,
+                                                      44,
+                                                    ),
+                                                    padding:
+                                                        const EdgeInsets.symmetric(
+                                                          vertical: 10,
+                                                          horizontal: 6,
+                                                        ),
+                                                    side: const BorderSide(
+                                                      color: AppColors.primary,
+                                                    ),
+                                                    shape: RoundedRectangleBorder(
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            AppRadii.md,
+                                                          ),
+                                                    ),
+                                                  ),
+                                                  onPressed: () => _sendAction(
+                                                    ApiService.testBuzzer,
+                                                    'Perintah TES BUZZER dikirim ke perangkat',
+                                                  ),
+                                                  child: const Text(
+                                                    'Tes Buzzer',
+                                                    style: TextStyle(
+                                                      fontSize: 11.5,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                    ),
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+
+                                          const SizedBox(height: 8),
+
+                                          // Baris C: Simulasi Servis 2000 km
+                                          SizedBox(
+                                            width: double.infinity,
+                                            child: OutlinedButton(
+                                              style: OutlinedButton.styleFrom(
+                                                foregroundColor:
+                                                    AppColors.primary,
+                                                minimumSize: const Size(44, 44),
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      vertical: 10,
+                                                      horizontal: 8,
+                                                    ),
+                                                side: const BorderSide(
+                                                  color: AppColors.primary,
+                                                ),
+                                                shape: RoundedRectangleBorder(
+                                                  borderRadius:
+                                                      BorderRadius.circular(
+                                                        AppRadii.md,
+                                                      ),
+                                                ),
+                                              ),
+                                              onPressed: () => _sendAction(
+                                                (id) =>
+                                                    ApiService.simulateOil2000Km(
+                                                      id,
+                                                      km: 2000,
+                                                    ),
+                                                'Simulasi 2.000 km dikirim ke perangkat',
+                                              ),
+                                              child: const Text(
+                                                'Simulasi Servis 2000 km',
+                                                style: TextStyle(
+                                                  fontSize: 11.5,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+
+                                          const SizedBox(height: 8),
+                                          Row(
+                                            children: [
+                                              const Icon(
+                                                Icons.place_outlined,
+                                                size: 14,
+                                                color: AppColors.textMuted,
+                                              ),
+                                              const SizedBox(width: 5),
+                                              Expanded(
+                                                child: Text(
+                                                  _currentAddress,
+                                                  style: const TextStyle(
+                                                    fontSize: 11,
+                                                    color:
+                                                        AppColors.textSecondary,
+                                                  ),
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ],
+                                      )
+                                    : const SizedBox.shrink(),
+                              ),
+                            ],
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                    ],
-                  ),
-                ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

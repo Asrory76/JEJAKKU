@@ -44,7 +44,7 @@ app.use(async (req, res, next) => {
   }
 });
 
-// Serve JEJAKKU (DEMO) Mobile & Desktop Web App + Logo
+// Serve JEJAKKU Mobile & Desktop Web App + Logo
 const publicDir = path.join(__dirname, '../public');
 app.use('/demo', express.static(publicDir));
 
@@ -59,7 +59,7 @@ app.get('/', (req, res) => {
 app.get('/api/health', (req, res) => {
   res.json({
     status: 'ok',
-    app: 'JEJAKKU (DEMO)',
+    app: 'JEJAKKU',
     storage: store.mode,
     uptime: process.uptime(),
     timestamp: new Date().toISOString()
@@ -103,7 +103,7 @@ if (require.main === module) {
     app.listen(PORT, '0.0.0.0', () => {
       const lanIps = getLanIps();
       console.log('====================================================');
-      console.log(` JEJAKKU (DEMO) Backend running on port ${PORT} (${store.mode})`);
+      console.log(` JEJAKKU Backend running on port ${PORT} (${store.mode})`);
       console.log(` Laptop URL : http://localhost:${PORT}/demo/`);
       lanIps.forEach((ip) => {
         console.log(` WiFi/HP URL: http://${ip}:${PORT}/demo/`);

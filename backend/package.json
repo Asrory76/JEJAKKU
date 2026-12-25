@@ -1,7 +1,7 @@
 {
   "name": "jejakku-demo-backend",
   "version": "1.2.0",
-  "description": "Backend REST API untuk JEJAKKU (DEMO) GPS Vehicle Tracker (Heroku & Local Ready)",
+  "description": "Backend REST API untuk JEJAKKU GPS Vehicle Tracker (Heroku & Local Ready)",
   "main": "src/app.js",
   "engines": {
     "node": ">=18.0.0"

@@ -9,12 +9,24 @@ import '../widgets/shake_sensitivity_sheet.dart';
 
 class AccountContent extends StatefulWidget {
   final List<VehicleModel> vehicles;
+  final int? selectedVehicleId;
+  final ValueChanged<VehicleModel>? onSelectVehicle;
+  final ValueChanged<VehicleModel>? onTrackVehicle;
   final ValueChanged<VehicleModel> onAddVehicle;
+  final VoidCallback? onOpenAddVehicle;
+  final ValueChanged<VehicleModel>? onEditVehicle;
+  final ValueChanged<VehicleModel>? onDeleteVehicle;
 
   const AccountContent({
     super.key,
     required this.vehicles,
+    this.selectedVehicleId,
+    this.onSelectVehicle,
+    this.onTrackVehicle,
     required this.onAddVehicle,
+    this.onOpenAddVehicle,
+    this.onEditVehicle,
+    this.onDeleteVehicle,
   });
 
   @override
@@ -208,100 +220,243 @@ class _AccountContentState extends State<AccountContent> {
                 else
                   ...widget.vehicles.asMap().entries.map((entry) {
                     final VehicleModel vehicle = entry.value;
+                    final bool isSelected = vehicle.id != null &&
+                        vehicle.id == widget.selectedVehicleId;
 
-                  return Padding(
-                    padding: EdgeInsets.only(
-                      bottom: entry.key == widget.vehicles.length - 1 ? 0 : 12,
-                    ),
-                    child: InkWell(
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => TrackingPage(vehicle: vehicle),
-                          ),
-                        );
-                      },
-                      borderRadius: BorderRadius.circular(12),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 50,
-                            height: 50,
+                    return Padding(
+                      padding: EdgeInsets.only(
+                        bottom: entry.key == widget.vehicles.length - 1 ? 0 : 10,
+                      ),
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: () {
+                            if (widget.onSelectVehicle != null) {
+                              widget.onSelectVehicle!(vehicle);
+                            } else {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute<void>(
+                                  builder: (_) =>
+                                      TrackingPage(vehicle: vehicle),
+                                ),
+                              );
+                            }
+                          },
+                          borderRadius: BorderRadius.circular(AppRadii.md),
+                          child: Container(
+                            padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
-                              color: AppColors.primaryLight,
-                              borderRadius: BorderRadius.circular(14),
+                              color: isSelected
+                                  ? AppColors.primaryLight
+                                      .withValues(alpha: 0.55)
+                                  : Colors.transparent,
+                              borderRadius:
+                                  BorderRadius.circular(AppRadii.md),
+                              border: Border.all(
+                                color: isSelected
+                                    ? AppColors.primary
+                                    : Colors.transparent,
+                              ),
                             ),
-                            child: Icon(
-                              vehicle.isMotor
-                                  ? Icons.two_wheeler_rounded
-                                  : Icons.directions_car_rounded,
-                              color: AppColors.primary,
-                              size: 28,
-                            ),
-                          ),
-
-                          const SizedBox(width: 13),
-
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                            child: Row(
                               children: [
-                                Text(
-                                  vehicle.name,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 15,
+                                Container(
+                                  width: 50,
+                                  height: 50,
+                                  decoration: BoxDecoration(
+                                    color: isSelected
+                                        ? AppColors.primary
+                                        : AppColors.primaryLight,
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  child: Icon(
+                                    vehicle.isMotor
+                                        ? Icons.two_wheeler_rounded
+                                        : Icons.directions_car_rounded,
+                                    color: isSelected
+                                        ? Colors.white
+                                        : AppColors.primary,
+                                    size: 28,
                                   ),
                                 ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  vehicle.plate,
-                                  style: const TextStyle(
-                                    color: AppColors.textSecondary,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Row(
-                                  children: [
-                                    Icon(
-                                      Icons.circle,
-                                      size: 8,
-                                      color: vehicle.isGpsFix
-                                          ? AppColors.success
-                                          : (vehicle.isGpsOnline
-                                              ? AppColors.warning
-                                              : AppColors.danger),
-                                    ),
-                                    const SizedBox(width: 5),
-                                    Text(
-                                      vehicle.statusLabel,
-                                      style: TextStyle(
-                                        color: vehicle.isGpsFix
-                                            ? AppColors.success
-                                            : (vehicle.isGpsOnline
-                                                ? AppColors.warning
-                                                : AppColors.danger),
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w600,
+
+                                const SizedBox(width: 13),
+
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Flexible(
+                                            child: Text(
+                                              vehicle.name,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 15,
+                                              ),
+                                            ),
+                                          ),
+                                          if (isSelected) ...[
+                                            const SizedBox(width: 6),
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 7,
+                                                vertical: 2,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: AppColors.primary,
+                                                borderRadius:
+                                                    BorderRadius.circular(
+                                                  AppRadii.sm,
+                                                ),
+                                              ),
+                                              child: const Text(
+                                                'Aktif',
+                                                style: TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 10,
+                                                  fontWeight: FontWeight.w800,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ],
                                       ),
-                                    ),
-                                  ],
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        vehicle.plate,
+                                        style: const TextStyle(
+                                          color: AppColors.textSecondary,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Row(
+                                        children: [
+                                          Icon(
+                                            Icons.circle,
+                                            size: 8,
+                                            color: vehicle.isGpsFix
+                                                ? AppColors.success
+                                                : (vehicle.isGpsOnline
+                                                    ? AppColors.warning
+                                                    : AppColors.danger),
+                                          ),
+                                          const SizedBox(width: 5),
+                                          Text(
+                                            vehicle.statusLabel,
+                                            style: TextStyle(
+                                              color: vehicle.isGpsFix
+                                                  ? AppColors.success
+                                                  : (vehicle.isGpsOnline
+                                                      ? AppColors.warning
+                                                      : AppColors.danger),
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
                                 ),
+
+                                SizedBox(
+                                  width: 44,
+                                  height: 44,
+                                  child: IconButton(
+                                    tooltip: 'Lacak di Peta',
+                                    icon: const Icon(
+                                      Icons.map_outlined,
+                                      color: AppColors.primaryDark,
+                                      size: 22,
+                                    ),
+                                    onPressed: () {
+                                      if (widget.onTrackVehicle != null) {
+                                        widget.onTrackVehicle!(vehicle);
+                                      } else {
+                                        Navigator.push(
+                                          context,
+                                          MaterialPageRoute<void>(
+                                            builder: (_) =>
+                                                TrackingPage(vehicle: vehicle),
+                                          ),
+                                        );
+                                      }
+                                    },
+                                  ),
+                                ),
+                                if (widget.onEditVehicle != null ||
+                                    widget.onDeleteVehicle != null)
+                                  SizedBox(
+                                    width: 44,
+                                    height: 44,
+                                    child: PopupMenuButton<String>(
+                                      tooltip: 'Kelola Armada',
+                                      padding: EdgeInsets.zero,
+                                      icon: const Icon(
+                                        Icons.more_vert_rounded,
+                                        color: AppColors.textSecondary,
+                                        size: 20,
+                                      ),
+                                      onSelected: (action) {
+                                        if (action == 'edit') {
+                                          widget.onEditVehicle?.call(vehicle);
+                                        } else if (action == 'delete') {
+                                          widget.onDeleteVehicle?.call(vehicle);
+                                        }
+                                      },
+                                      itemBuilder: (ctx) => [
+                                        if (widget.onEditVehicle != null)
+                                          const PopupMenuItem<String>(
+                                            value: 'edit',
+                                            child: Row(
+                                              children: [
+                                                Icon(
+                                                  Icons.edit_outlined,
+                                                  size: 18,
+                                                  color: AppColors.primaryDark,
+                                                ),
+                                                SizedBox(width: 8),
+                                                Text('Edit Armada'),
+                                              ],
+                                            ),
+                                          ),
+                                        if (widget.onDeleteVehicle != null)
+                                          const PopupMenuItem<String>(
+                                            value: 'delete',
+                                            child: Row(
+                                              children: [
+                                                Icon(
+                                                  Icons.delete_outline_rounded,
+                                                  size: 18,
+                                                  color: AppColors.danger,
+                                                ),
+                                                SizedBox(width: 8),
+                                                Text(
+                                                  'Hapus Armada',
+                                                  style: TextStyle(
+                                                    color: AppColors.danger,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
                               ],
                             ),
                           ),
-
-                          const Icon(
-                            Icons.chevron_right_rounded,
-                            color: AppColors.textMuted,
-                          ),
-                        ],
+                        ),
                       ),
-                    ),
-                  );
-                }),
+                    );
+                  }),
 
                 const SizedBox(height: 15),
 
@@ -310,7 +465,11 @@ class _AccountContentState extends State<AccountContent> {
                   height: 48,
                   child: OutlinedButton.icon(
                     onPressed: () {
-                      _showAddVehicleDialog(context);
+                      if (widget.onOpenAddVehicle != null) {
+                        widget.onOpenAddVehicle!();
+                      } else {
+                        _showAddVehicleDialog(context);
+                      }
                     },
                     icon: const Icon(Icons.add_rounded, color: AppColors.primary),
                     label: const Text(
@@ -542,86 +701,199 @@ class _AccountContentState extends State<AccountContent> {
   void _showAddVehicleDialog(BuildContext context) {
     final TextEditingController nameController = TextEditingController();
     final TextEditingController plateController = TextEditingController();
+    bool isMotor = true;
 
-    showDialog(
+    showDialog<void>(
       context: context,
       builder: (context) {
-        return AlertDialog(
-          title: const Text(
-            'Tambah Armada',
-            style: TextStyle(fontWeight: FontWeight.bold),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text(
-                'Masukkan informasi kendaraan yang ingin dipantau.',
-                style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+        return StatefulBuilder(
+          builder: (dialogCtx, setDialogState) {
+            return AlertDialog(
+              title: const Text(
+                'Tambah Armada',
+                style: TextStyle(fontWeight: FontWeight.bold),
               ),
-              const SizedBox(height: 18),
-              TextField(
-                controller: nameController,
-                decoration: InputDecoration(
-                  labelText: 'Nama Kendaraan',
-                  hintText: 'Contoh: Honda Vario 160',
-                  prefixIcon: const Icon(Icons.two_wheeler_rounded),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Masukkan informasi kendaraan yang ingin dipantau.',
+                    style:
+                        TextStyle(color: AppColors.textSecondary, fontSize: 13),
                   ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: plateController,
-                decoration: InputDecoration(
-                  labelText: 'Nomor Kendaraan',
-                  hintText: 'Contoh: AB 1234 XY',
-                  prefixIcon: const Icon(Icons.confirmation_number_outlined),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(AppRadii.md),
+                            onTap: () => setDialogState(() => isMotor = true),
+                            child: Container(
+                              constraints: const BoxConstraints(minHeight: 44),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 10,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isMotor
+                                    ? AppColors.primary
+                                    : AppColors.primaryLight,
+                                borderRadius:
+                                    BorderRadius.circular(AppRadii.md),
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.two_wheeler_rounded,
+                                    size: 18,
+                                    color: isMotor
+                                        ? Colors.white
+                                        : AppColors.primaryDark,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    'Motor',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.bold,
+                                      color: isMotor
+                                          ? Colors.white
+                                          : AppColors.primaryDark,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(AppRadii.md),
+                            onTap: () => setDialogState(() => isMotor = false),
+                            child: Container(
+                              constraints: const BoxConstraints(minHeight: 44),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 10,
+                              ),
+                              decoration: BoxDecoration(
+                                color: !isMotor
+                                    ? AppColors.primary
+                                    : AppColors.primaryLight,
+                                borderRadius:
+                                    BorderRadius.circular(AppRadii.md),
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.directions_car_rounded,
+                                    size: 18,
+                                    color: !isMotor
+                                        ? Colors.white
+                                        : AppColors.primaryDark,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    'Mobil',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.bold,
+                                      color: !isMotor
+                                          ? Colors.white
+                                          : AppColors.primaryDark,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(context);
-              },
-              child: const Text(
-                'Batal',
-                style: TextStyle(color: AppColors.textSecondary),
-              ),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                if (nameController.text.trim().isEmpty ||
-                    plateController.text.trim().isEmpty) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Nama dan nomor kendaraan wajib diisi.'),
+                  const SizedBox(height: 14),
+                  TextField(
+                    controller: nameController,
+                    decoration: InputDecoration(
+                      labelText: 'Nama Kendaraan',
+                      hintText: isMotor
+                          ? 'Contoh: Honda Vario 160'
+                          : 'Contoh: Toyota Avanza',
+                      prefixIcon: Icon(
+                        isMotor
+                            ? Icons.two_wheeler_rounded
+                            : Icons.directions_car_rounded,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                     ),
-                  );
-                  return;
-                }
-
-                final VehicleModel newVehicle = VehicleModel(
-                  name: nameController.text.trim(),
-                  plate: plateController.text.trim(),
-                  isMotor: true,
-                );
-
-                Navigator.pop(context);
-                widget.onAddVehicle(newVehicle);
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: plateController,
+                    decoration: InputDecoration(
+                      labelText: 'Nomor Kendaraan',
+                      hintText: 'Contoh: AB 1234 XY',
+                      prefixIcon:
+                          const Icon(Icons.confirmation_number_outlined),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              child: const Text('Tambah'),
-            ),
-          ],
+              actions: [
+                TextButton(
+                  onPressed: () {
+                    Navigator.pop(context);
+                  },
+                  child: const Text(
+                    'Batal',
+                    style: TextStyle(color: AppColors.textSecondary),
+                  ),
+                ),
+                ElevatedButton(
+                  onPressed: () {
+                    if (nameController.text.trim().isEmpty ||
+                        plateController.text.trim().isEmpty) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content:
+                              Text('Nama dan nomor kendaraan wajib diisi.'),
+                        ),
+                      );
+                      return;
+                    }
+
+                    final VehicleModel newVehicle = VehicleModel(
+                      name: nameController.text.trim(),
+                      plate: plateController.text.trim().toUpperCase(),
+                      isMotor: isMotor,
+                    );
+
+                    Navigator.pop(context);
+                    widget.onAddVehicle(newVehicle);
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.white,
+                  ),
+                  child: const Text('Tambah'),
+                ),
+              ],
+            );
+          },
         );
       },
     );
@@ -768,7 +1040,7 @@ class _AccountContentState extends State<AccountContent> {
               const SizedBox(height: 6),
               Text('Email: ${user?['email'] ?? '-'}'),
               const SizedBox(height: 6),
-              Text('Status Token: ${ApiService.token != null ? 'Tervalidasi (JWT Aktif)' : 'Offline'}'),
+              Text('Status Token: ${ApiService.token != null ? 'Aktif (Tervalidasi)' : 'Offline'}'),
               const SizedBox(height: 12),
               const Text(
                 'Kata sandi Anda dilindungi enkripsi backend server.',

@@ -8,6 +8,7 @@ router.use(verifyToken);
 router.get('/', vehicleController.getVehicles);
 router.post('/', vehicleController.createVehicle);
 router.get('/:id', vehicleController.getVehicleById);
+router.put('/:id', vehicleController.updateVehicle);
 router.delete('/:id', vehicleController.deleteVehicle);
 
 // Kontrol IoT ESP32 (Buzzer, Cari Motor, Mode Parkir, Speed Limit, Servis Oli 2000 km)

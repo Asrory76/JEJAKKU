@@ -529,7 +529,7 @@ class HomeQuickMenu extends StatelessWidget {
                       onPressed: () async {
                         await BackgroundAlertService.simulateMoveOutsideApp(
                           delaySeconds: 5,
-                          vehicleName: v?.name ?? 'Honda Vario 160 (ESP32)',
+                          vehicleName: v?.name ?? 'Honda Vario 160',
                           vehiclePlate: v?.plate ?? 'AB 1234 XY',
                           distanceM: 42.0,
                         );
@@ -613,14 +613,14 @@ class HomeQuickMenu extends StatelessWidget {
     _showFeatureDialog(
       context,
       title: 'Kontrol Buzzer Servis',
-      subtitle: 'Alarm pengingat ganti oli ESP32 (GPIO 22)',
+      subtitle: 'Alarm pengingat ganti oli kendaraan',
       icon: Icons.notifications_active_rounded,
       color: AppColors.primaryDark,
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildInfoRow(
-            'Status Koneksi ESP32',
+            'Status Koneksi Perangkat',
             v?.statusLabel ?? 'Offline',
             isBadge: true,
             badgeColor: v?.isGpsFix == true
@@ -668,7 +668,7 @@ class HomeQuickMenu extends StatelessWidget {
                       SnackBar(
                         content: Text(
                           ok
-                              ? 'Perintah Cari Motor (3x beep) terkirim ke ESP32.'
+                              ? 'Perintah Cari Motor (3x bunyi) terkirim ke perangkat.'
                               : 'Gagal mengirim perintah Cari Motor.',
                         ),
                         backgroundColor:
@@ -706,7 +706,7 @@ class HomeQuickMenu extends StatelessWidget {
                       SnackBar(
                         content: Text(
                           ok
-                              ? 'Perintah matikan buzzer terkirim ke ESP32.'
+                              ? 'Perintah matikan buzzer terkirim ke perangkat.'
                               : 'Gagal mengirim perintah matikan buzzer.',
                         ),
                         backgroundColor:
@@ -756,7 +756,7 @@ class HomeQuickMenu extends StatelessWidget {
     _showFeatureDialog(
       context,
       title: 'Servis & Pengingat Oli',
-      subtitle: 'Data odometer riil dari ESP32 (interval ${oilLimit.toStringAsFixed(0)} km)',
+      subtitle: 'Data odometer kendaraan (interval ${oilLimit.toStringAsFixed(0)} km)',
       icon: Icons.build_circle_rounded,
       color: AppColors.primaryDark,
       content: Column(
@@ -796,7 +796,7 @@ class HomeQuickMenu extends StatelessWidget {
                       SnackBar(
                         content: Text(
                           ok
-                              ? 'Reset Oli & Odo berhasil dikirim ke ESP32 (0.0 km).'
+                              ? 'Reset Oli & Odo berhasil dikirim ke perangkat (0.0 km).'
                               : 'Gagal mengirim perintah Reset Oli & Odo.',
                         ),
                         backgroundColor:
@@ -839,7 +839,7 @@ class HomeQuickMenu extends StatelessWidget {
     _showFeatureDialog(
       context,
       title: 'Laporan & Statistik Trip',
-      subtitle: 'Data telemetri aktual modul ESP32 + NEO-6M',
+      subtitle: 'Data telemetri aktual perangkat GPS',
       icon: Icons.bar_chart_rounded,
       color: AppColors.primaryDark,
       content: Column(

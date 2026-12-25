@@ -119,6 +119,62 @@ async function createVehicle(req, res, next) {
   }
 }
 
+// PUT /api/vehicles/:id
+async function updateVehicle(req, res, next) {
+  try {
+    const { id } = req.params;
+    const existing = await store.getVehicle(id);
+    if (!existing) {
+      return res.status(404).json({
+        success: false,
+        message: `Kendaraan dengan ID ${id} tidak ditemukan`
+      });
+    }
+
+    const { name, plate, isMotor } = req.body;
+    if (!name || !name.trim() || !plate || !plate.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Nama kendaraan dan plat nomor wajib diisi'
+      });
+    }
+
+    const cleanPlate = plate.trim().toUpperCase();
+    const dup = await store.findVehicleByPlate(cleanPlate);
+    if (dup && Number(dup.id) !== Number(id)) {
+      return res.status(409).json({
+        success: false,
+        message: 'Kendaraan dengan plat nomor tersebut sudah terdaftar'
+      });
+    }
+
+    const updated = await store.updateVehicle(id, {
+      name: name.trim(),
+      plate: cleanPlate,
+      isMotor: isMotor !== undefined ? Boolean(isMotor) : Boolean(existing.is_motor)
+    });
+
+    const latestPosition = await store.getLatestPosition(id);
+
+    return res.status(200).json({
+      success: true,
+      message: 'Kendaraan berhasil diperbarui',
+      vehicle: {
+        id: updated.id,
+        userId: updated.user_id,
+        name: updated.name,
+        plate: updated.plate,
+        isMotor: Boolean(updated.is_motor),
+        status: store.computeLiveStatus(updated),
+        telemetry: store.formatTelemetry(updated),
+        lastPosition: latestPosition || null
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 // DELETE /api/vehicles/:id
 async function deleteVehicle(req, res, next) {
   try {
@@ -396,6 +452,7 @@ module.exports = {
   getVehicles,
   getVehicleById,
   createVehicle,
+  updateVehicle,
   deleteVehicle,
   queueBuzzerOff,
   queueBuzzerTest,

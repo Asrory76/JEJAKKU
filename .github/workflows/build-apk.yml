@@ -1,4 +1,4 @@
-name: Build JEJAKKU (DEMO) APK
+name: Build JEJAKKU APK
 
 on:
   push:

@@ -149,7 +149,7 @@ class _LoginPageState extends State<LoginPage> {
                           Text(
                             isLocal
                                 ? 'Database tersimpan langsung di perangkat untuk pengujian mandiri tanpa server.'
-                                : 'Menggunakan server backend eksternal untuk menerima telemetri langsung dari ESP32.',
+                                : 'Menggunakan server cloud untuk menerima data lokasi dan telemetri langsung dari perangkat GPS.',
                             style: TextStyle(
                               fontSize: 11.5,
                               color: isLocal
@@ -193,7 +193,7 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                       const SizedBox(height: 6),
                       _buildPresetTile(
-                        title: 'Cloud Heroku (Rekomendasi)',
+                        title: 'Server Cloud (Rekomendasi)',
                         subtitle: 'https://jejakku-9c4a04a28a76.herokuapp.com (Online 24/7)',
                         url: 'https://jejakku-9c4a04a28a76.herokuapp.com',
                         onSelect: (val) {
@@ -681,7 +681,7 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                   const SizedBox(height: 24),
                   const Text(
-                    'JEJAKKU • Telemetri & Keamanan Kendaraan ESP32',
+                    'JEJAKKU • Pelacakan & Keamanan Kendaraan',
                     style: TextStyle(fontSize: 11, color: AppColors.textMuted),
                   ),
                   const SizedBox(height: 20),

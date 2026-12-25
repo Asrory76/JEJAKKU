@@ -32,8 +32,8 @@ class HomeHeader extends StatelessWidget {
         if (v == null) return 'Belum Ada Armada';
         if (v.crashAlert) return 'DARURAT • KECELAKAAN TERDETEKSI!';
         if (v.isGpsFix) return 'GPS Aktif • ${v.satellites} Satelit';
-        if (v.isGpsOnline) return 'ESP32 Online • Cari Satelit';
-        return 'ESP32 Offline';
+        if (v.isGpsOnline) return 'Perangkat Online • Cari Satelit';
+        return 'Perangkat Offline';
     }
   }
 
@@ -146,10 +146,10 @@ class HomeHeader extends StatelessWidget {
                 iconColor: AppColors.primary,
                 title: ApiService.useLocalDatabase
                     ? 'Penyimpanan In-App Siap'
-                    : 'Basis Data PostgreSQL (Cloud) Siap',
+                    : 'Basis Data Cloud Siap',
                 description: ApiService.useLocalDatabase
                     ? 'Data armada dan riwayat GPS tersimpan langsung di HP.'
-                    : 'Data armada, telemetri ESP32, dan riwayat GPS tersimpan di cloud database.',
+                    : 'Data armada, telemetri, dan riwayat lokasi tersimpan di server cloud.',
                 time: 'Aktif',
               ),
               const SizedBox(height: 12),

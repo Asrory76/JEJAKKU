@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:login_5/main.dart';
 import 'package:login_5/models/vehicle_model.dart';
+import 'package:login_5/screens/home/home_screen.dart';
+import 'package:login_5/screens/tracking/tracking_screen.dart';
 import 'package:login_5/services/api_service.dart';
 import 'package:login_5/services/background_alert_service.dart';
 
@@ -290,6 +292,336 @@ void main() {
       }
 
       addTearDown(tester.view.reset);
+    },
+  );
+
+  testWidgets(
+    'TrackingPage: Parkir dan Cari Motor berfungsi (mode offline)',
+    (WidgetTester tester) async {
+      const channel = MethodChannel('com.example.jejakku_demo/alert_monitor');
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'getSettings') {
+          return <String, dynamic>{
+            'shakeEnabled': true,
+            'shakeThresholdG': 1.28,
+            'shakeTiltDeg': 18.0,
+            'zeroTiltOffsetDeg': 0.0,
+            'shakeBuzzerEnabled': true,
+            'notificationGranted': true,
+          };
+        }
+        return true;
+      });
+
+      ApiService.useLocalDatabase = true;
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: TrackingPage(
+            vehicle: VehicleModel(
+              id: 1,
+              name: 'Honda Vario 160',
+              plate: 'AB 1234 XY',
+              isMotor: true,
+              status: 'connected',
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 500));
+      tester.takeException();
+
+      expect(find.text('Lainnya'), findsNothing);
+      expect(find.text('Parkir'), findsOneWidget);
+      expect(find.text('Cari Motor'), findsOneWidget);
+
+      await tester.tap(find.text('Parkir'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      tester.takeException();
+      expect(find.text('Terkunci'), findsOneWidget);
+      expect(
+        find.text('Kunci Parkir (Anti-Maling) DIAKTIFKAN!'),
+        findsOneWidget,
+      );
+
+      // Pastikan status tetap Terkunci setelah polling berjalan
+      await tester.pump(const Duration(seconds: 3));
+      tester.takeException();
+      expect(find.text('Terkunci'), findsOneWidget);
+
+      // Bersihkan snackbar yang menutupi tombol bawah sebelum mengetuk lagi
+      ScaffoldMessenger.of(
+        tester.element(find.byType(Scaffold).first),
+      ).removeCurrentSnackBar();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      // Matikan kunci parkir
+      await tester.tap(find.text('Terkunci'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      tester.takeException();
+      expect(find.text('Parkir'), findsOneWidget);
+
+      ScaffoldMessenger.of(
+        tester.element(find.byType(Scaffold).first),
+      ).removeCurrentSnackBar();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      // Uji tombol Cari Motor
+      await tester.tap(find.text('Cari Motor'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      tester.takeException();
+      expect(find.text('Bunyi...'), findsOneWidget);
+
+      await tester.pump(const Duration(milliseconds: 2500));
+      tester.takeException();
+      expect(find.text('Cari Motor'), findsOneWidget);
+
+      // Lepas widget & hentikan timer polling
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 2));
+      tester.takeException();
+    },
+  );
+
+  testWidgets(
+    'Tambah armada dan pilih motor aktif di Beranda & Akun',
+    (WidgetTester tester) async {
+      const channel = MethodChannel('com.example.jejakku_demo/alert_monitor');
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'getSettings') {
+          return <String, dynamic>{
+            'shakeEnabled': true,
+            'shakeThresholdG': 1.28,
+            'shakeTiltDeg': 18.0,
+            'zeroTiltOffsetDeg': 0.0,
+            'shakeBuzzerEnabled': true,
+            'notificationGranted': true,
+          };
+        }
+        return true;
+      });
+
+      ApiService.useLocalDatabase = true;
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      addTearDown(() async {
+        final list = await ApiService.getVehicles();
+        for (final v in list) {
+          if (v.name == 'Yamaha NMAX' && v.id != null) {
+            await ApiService.deleteVehicle(v.id!);
+          }
+        }
+      });
+
+      await tester.pumpWidget(const MaterialApp(home: HomePage()));
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.text('Pilih Armada (2)'), findsOneWidget);
+      expect(find.text('AB 1234 XY'), findsOneWidget);
+
+      // Pilih Toyota Avanza dari pemilih armada di Beranda
+      final avanzaChip = find.text('Toyota Avanza');
+      await tester.ensureVisible(avanzaChip);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tap(avanzaChip);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('AB 5678 CD'), findsOneWidget);
+
+      // Pindah ke tab Akun dan tambah motor baru
+      await tester.tap(find.byIcon(Icons.person_outline_rounded));
+      await tester.pump(const Duration(milliseconds: 200));
+
+      final tambahArmadaBtn = find.text('Tambah Armada');
+      await tester.ensureVisible(tambahArmadaBtn);
+      await tester.tap(tambahArmadaBtn);
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(find.text('Motor'), findsOneWidget);
+      expect(find.text('Mobil'), findsOneWidget);
+
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Nama Kendaraan'),
+        'Yamaha NMAX',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Nomor Kendaraan'),
+        'AB 9999 ZZ',
+      );
+
+      await tester.tap(find.text('Tambah'));
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.text('Yamaha NMAX'), findsOneWidget);
+      expect(find.text('Aktif'), findsOneWidget);
+
+      ScaffoldMessenger.of(
+        tester.element(find.byType(Scaffold).first),
+      ).clearSnackBars();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      // Kembali ke Beranda: motor yang baru ditambah langsung aktif
+      await tester.tap(find.byIcon(Icons.grid_view_outlined));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('Pilih Armada (3)'), findsOneWidget);
+      expect(find.text('AB 9999 ZZ'), findsOneWidget);
+
+      // Beralih ke Honda Vario 160 lalu kembali ke Yamaha NMAX
+      final varioChip = find.text('Honda Vario 160');
+      await tester.ensureVisible(varioChip);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tap(varioChip);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('AB 1234 XY'), findsOneWidget);
+
+      final nmaxChip = find.text('Yamaha NMAX');
+      await tester.ensureVisible(nmaxChip);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tap(nmaxChip);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('AB 9999 ZZ'), findsOneWidget);
+
+      // Lepas widget untuk menghentikan timer periodik HomePage
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 2));
+    },
+  );
+
+  testWidgets(
+    'CRUD Armada: tambah, edit, dan hapus kendaraan di Akun',
+    (WidgetTester tester) async {
+      const channel = MethodChannel('com.example.jejakku_demo/alert_monitor');
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'getSettings') {
+          return <String, dynamic>{
+            'shakeEnabled': true,
+            'shakeThresholdG': 1.28,
+            'shakeTiltDeg': 18.0,
+            'zeroTiltOffsetDeg': 0.0,
+            'shakeBuzzerEnabled': true,
+            'notificationGranted': true,
+          };
+        }
+        return true;
+      });
+
+      ApiService.useLocalDatabase = true;
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      addTearDown(() async {
+        final list = await ApiService.getVehicles();
+        for (final v in list) {
+          if ((v.name == 'Yamaha NMAX' || v.name == 'Yamaha Aerox 155') &&
+              v.id != null) {
+            await ApiService.deleteVehicle(v.id!);
+          }
+        }
+      });
+
+      await tester.pumpWidget(const MaterialApp(home: HomePage()));
+      await tester.pump(const Duration(milliseconds: 400));
+
+      // Pindah ke tab Akun & tambah kendaraan (Create)
+      await tester.tap(find.byIcon(Icons.person_outline_rounded));
+      await tester.pump(const Duration(milliseconds: 200));
+
+      final tambahArmadaBtn = find.text('Tambah Armada');
+      await tester.ensureVisible(tambahArmadaBtn);
+      await tester.tap(tambahArmadaBtn);
+      await tester.pump(const Duration(milliseconds: 200));
+
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Nama Kendaraan'),
+        'Yamaha NMAX',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Nomor Kendaraan'),
+        'AB 9999 ZZ',
+      );
+      await tester.tap(find.text('Tambah'));
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.text('Yamaha NMAX'), findsOneWidget);
+      expect(find.text('AB 9999 ZZ'), findsOneWidget);
+
+      ScaffoldMessenger.of(
+        tester.element(find.byType(Scaffold).first),
+      ).removeCurrentSnackBar();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      // Edit kendaraan (Update)
+      final menuBtn = find.byTooltip('Kelola Armada').last;
+      await tester.ensureVisible(menuBtn);
+      await tester.tap(menuBtn);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.text('Edit Armada'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.text('Edit Armada'), findsOneWidget);
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Nama Kendaraan'),
+        'Yamaha Aerox 155',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Nomor Kendaraan'),
+        'AB 8888 YY',
+      );
+      await tester.tap(find.text('Simpan'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.text('Yamaha Aerox 155'), findsOneWidget);
+      expect(find.text('AB 8888 YY'), findsOneWidget);
+      expect(find.text('Yamaha NMAX'), findsNothing);
+
+      ScaffoldMessenger.of(
+        tester.element(find.byType(Scaffold).first),
+      ).removeCurrentSnackBar();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      // Hapus kendaraan (Delete)
+      final menuBtnAfterEdit = find.byTooltip('Kelola Armada').last;
+      await tester.ensureVisible(menuBtnAfterEdit);
+      await tester.tap(menuBtnAfterEdit);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.text('Hapus Armada'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.text('Hapus Armada?'), findsOneWidget);
+      await tester.tap(find.text('Hapus'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.text('Yamaha Aerox 155'), findsNothing);
+
+      // Pastikan Beranda kembali ke armada tersisa (2 kendaraan)
+      await tester.tap(find.byIcon(Icons.grid_view_outlined));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('Pilih Armada (2)'), findsOneWidget);
+      expect(find.text('AB 1234 XY'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 2));
     },
   );
 }

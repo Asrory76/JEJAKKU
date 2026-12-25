@@ -9,6 +9,8 @@ import '../widgets/home_quick_menu.dart';
 
 class HomeContent extends StatelessWidget {
   final VehicleModel? vehicle;
+  final List<VehicleModel> vehicles;
+  final ValueChanged<VehicleModel>? onSelectVehicle;
   final bool isInitialLoading;
   final String? errorMessage;
   final VoidCallback onTrack;
@@ -19,6 +21,8 @@ class HomeContent extends StatelessWidget {
   const HomeContent({
     super.key,
     required this.vehicle,
+    this.vehicles = const [],
+    this.onSelectVehicle,
     this.isInitialLoading = false,
     this.errorMessage,
     required this.onTrack,
@@ -612,6 +616,120 @@ class HomeContent extends StatelessWidget {
             ),
           ],
 
+          // Pemilih armada aktif bila kendaraan lebih dari satu
+          if (vehicles.length > 1) ...[
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Pilih Armada (${vehicles.length})',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: onAddVehicle,
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.primaryDark,
+                    minimumSize: const Size(44, 44),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  icon: const Icon(Icons.add_rounded, size: 18),
+                  label: const Text(
+                    'Tambah',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            SizedBox(
+              height: 48,
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: List.generate(vehicles.length, (index) {
+                    final v = vehicles[index];
+                    final bool isSelected =
+                        v.id != null && v.id == currentVehicle.id;
+                    return Padding(
+                      padding: EdgeInsets.only(
+                        right: index == vehicles.length - 1 ? 0 : 8,
+                      ),
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(AppRadii.md),
+                          onTap: () => onSelectVehicle?.call(v),
+                          child: Container(
+                            constraints: const BoxConstraints(minHeight: 44),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color:
+                                  isSelected ? AppColors.primary : Colors.white,
+                              borderRadius: BorderRadius.circular(AppRadii.md),
+                              border: isSelected
+                                  ? null
+                                  : Border.all(
+                                      color: AppColors.primary
+                                          .withValues(alpha: 0.28),
+                                    ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  v.isMotor
+                                      ? Icons.two_wheeler_rounded
+                                      : Icons.directions_car_rounded,
+                                  size: 18,
+                                  color: isSelected
+                                      ? Colors.white
+                                      : AppColors.primaryDark,
+                                ),
+                                const SizedBox(width: 7),
+                                Text(
+                                  v.name,
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: isSelected
+                                        ? FontWeight.w700
+                                        : FontWeight.w600,
+                                    color: isSelected
+                                        ? Colors.white
+                                        : AppColors.textPrimary,
+                                  ),
+                                ),
+                                if (isSelected) ...[
+                                  const SizedBox(width: 6),
+                                  const Icon(
+                                    Icons.check_circle_rounded,
+                                    size: 15,
+                                    color: Colors.white,
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+
           // Status kendaraan utama
           Material(
             color: Colors.transparent,
@@ -998,7 +1116,7 @@ class HomeContent extends StatelessWidget {
                           Text(
                             currentVehicle.isGpsOnline
                                 ? '${currentVehicle.satellites} Satelit • ${currentVehicle.speedKmh.toStringAsFixed(0)} km/jam'
-                                : 'Perangkat ESP32 belum terhubung',
+                                : 'Perangkat GPS belum terhubung',
                             style: const TextStyle(
                               color: AppColors.textSecondary,
                               fontSize: 12,
@@ -1552,7 +1670,7 @@ class HomeContent extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          'Jadwal Servis Oli (ESP32)',
+                          'Jadwal Servis Oli',
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
@@ -1612,7 +1730,7 @@ class HomeContent extends StatelessWidget {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     const Text(
-                                      'Total Odometer ESP32',
+                                      'Total Odometer',
                                       style: TextStyle(
                                         fontSize: 11,
                                         fontWeight: FontWeight.w600,
@@ -1703,7 +1821,7 @@ class HomeContent extends StatelessWidget {
                         icon: Icons.oil_barrel_rounded,
                         title: 'Odometer Ganti Oli',
                         recommendation:
-                            'Interval otomatis setiap ${oilLimit.toStringAsFixed(0)} km (tersimpan di memori NVS ESP32)',
+                            'Interval otomatis setiap ${oilLimit.toStringAsFixed(0)} km (tersimpan di memori perangkat)',
                         status: oilAlert
                             ? 'Ganti Oli!'
                             : (nearService ? 'Mendekati' : 'Aman'),
@@ -1712,7 +1830,7 @@ class HomeContent extends StatelessWidget {
                       const SizedBox(height: 8),
                       _buildServiceItem(
                         icon: Icons.notifications_active_rounded,
-                        title: 'Alarm Buzzer ESP32 (GPIO 22)',
+                        title: 'Alarm Buzzer',
                         recommendation: vehicle.buzzerOn
                             ? 'Buzzer sedang berbunyi! Matikan setelah dibaca atau reset setelah ganti oli.'
                             : 'Otomatis berbunyi saat jarak oli mencapai ${oilLimit.toStringAsFixed(0)} km.',
@@ -1723,10 +1841,10 @@ class HomeContent extends StatelessWidget {
                       const SizedBox(height: 8),
                       _buildServiceItem(
                         icon: Icons.sensors_rounded,
-                        title: 'Koneksi Modul ESP32 + NEO-6M',
+                        title: 'Koneksi Perangkat GPS',
                         recommendation: vehicle.isGpsOnline
                             ? '${vehicle.satellites} satelit terkoneksi • Kecepatan ${vehicle.speedKmh.toStringAsFixed(1)} km/j'
-                            : 'Perangkat ESP32 sedang offline (menunggu koneksi Wi-Fi)',
+                            : 'Perangkat GPS sedang offline (menunggu koneksi jaringan)',
                         status: vehicle.statusLabel,
                         statusColor: vehicle.isGpsFix
                             ? AppColors.success
@@ -1754,7 +1872,7 @@ class HomeContent extends StatelessWidget {
                           SnackBar(
                             content: Text(
                               ok
-                                  ? 'Perintah matikan buzzer terkirim ke ESP32.'
+                                  ? 'Perintah matikan buzzer terkirim ke perangkat.'
                                   : 'Gagal mematikan buzzer.',
                             ),
                             backgroundColor:
@@ -1812,7 +1930,7 @@ class HomeContent extends StatelessWidget {
                                   SnackBar(
                                     content: Text(
                                       ok
-                                          ? 'Reset Oli & Odo berhasil dikirim ke ESP32 (0.0 km)!'
+                                          ? 'Reset Oli & Odo berhasil dikirim ke perangkat (0.0 km)!'
                                           : 'Gagal mengirim perintah Reset Oli & Odo.',
                                     ),
                                     backgroundColor:
@@ -1974,7 +2092,7 @@ class HomeContent extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          'Status Modul ESP32 & GPS',
+                          'Status Perangkat & GPS',
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
@@ -2107,7 +2225,7 @@ class HomeContent extends StatelessWidget {
                       const SizedBox(height: 20),
 
                       const Text(
-                        'Telemetri Riil dari ESP32:',
+                        'Telemetri Kendaraan:',
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
@@ -2139,14 +2257,14 @@ class HomeContent extends StatelessWidget {
                       _buildServiceItem(
                         icon: Icons.terrain_rounded,
                         title: 'Elevasi (Altitude GPS)',
-                        recommendation: 'Tinggi dari permukaan laut (NEO-6M)',
+                        recommendation: 'Tinggi dari permukaan laut',
                         status: '${vehicle.altitudeM.toStringAsFixed(1)} m',
                         statusColor: AppColors.primary,
                       ),
                       const SizedBox(height: 8),
                       _buildServiceItem(
                         icon: Icons.notifications_active_rounded,
-                        title: 'Buzzer Alarm Oli (GPIO 22)',
+                        title: 'Buzzer Alarm Oli',
                         recommendation:
                             'Oli: ${vehicle.oilKm.toStringAsFixed(1)} / ${vehicle.oilLimitKm.toStringAsFixed(0)} km',
                         status: vehicle.buzzerOn ? 'Berbunyi' : 'Standby',
@@ -2157,7 +2275,7 @@ class HomeContent extends StatelessWidget {
                       const SizedBox(height: 8),
                       _buildServiceItem(
                         icon: Icons.warning_amber_rounded,
-                        title: 'Sensor Kecelakaan (MPU6050)',
+                        title: 'Sensor Kecelakaan',
                         recommendation:
                             'G-Force: ${vehicle.impactG.toStringAsFixed(2)} G • Sudut Miring: ${vehicle.tiltDeg.toStringAsFixed(1)}°',
                         status: vehicle.crashAlert
