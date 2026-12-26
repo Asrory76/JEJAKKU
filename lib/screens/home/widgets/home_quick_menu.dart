@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/app_colors.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_typography.dart';
+import '../../../core/widgets/widgets.dart';
 import '../../../models/vehicle_model.dart';
 import '../../../services/api_service.dart';
 import '../../../services/background_alert_service.dart';
@@ -24,95 +27,70 @@ class HomeQuickMenu extends StatelessWidget {
     required String subtitle,
     required IconData icon,
     required Color color,
+    required Color iconBg,
     required Widget content,
   }) {
-    showModalBottomSheet(
+    showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (ctx) {
         return Container(
           decoration: const BoxDecoration(
-            color: Colors.white,
+            color: AppColors.canvas,
             borderRadius: BorderRadius.only(
-              topLeft: Radius.circular(24),
-              topRight: Radius.circular(24),
+              topLeft: Radius.circular(AppRadius.xl),
+              topRight: Radius.circular(AppRadius.xl),
             ),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 22),
+          padding: const EdgeInsets.all(AppSpacing.xxl),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Center(
                 child: Container(
-                  width: 42,
+                  width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
-                    borderRadius: BorderRadius.circular(10),
+                    color: AppColors.surfacePressed,
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
                   ),
                 ),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: AppSpacing.lg),
               Row(
                 children: [
                   Container(
                     width: 48,
                     height: 48,
                     decoration: BoxDecoration(
-                      color: color.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(14),
+                      color: iconBg,
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
                     ),
                     child: Icon(icon, color: color, size: 26),
                   ),
-                  const SizedBox(width: 14),
+                  const SizedBox(width: AppSpacing.md),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          title,
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                        Text(
-                          subtitle,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
+                        Text(title, style: AppTypography.displaySm),
+                        Text(subtitle, style: AppTypography.caption),
                       ],
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: AppSpacing.lg),
               const Divider(height: 1),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.lg),
               content,
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () => Navigator.pop(ctx),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 13),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(13),
-                    ),
-                  ),
-                  child: const Text(
-                    'Tutup',
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                ),
+              const SizedBox(height: AppSpacing.xl),
+              UberButton.primary(
+                label: 'Tutup',
+                expanded: true,
+                onPressed: () => Navigator.pop(ctx),
               ),
             ],
           ),
@@ -139,454 +117,427 @@ class HomeQuickMenu extends StatelessWidget {
             final double distProgress = (distM / 40.0).clamp(0.0, 1.0);
             return Container(
               decoration: const BoxDecoration(
-                color: Colors.white,
+                color: AppColors.canvas,
                 borderRadius: BorderRadius.only(
-                  topLeft: Radius.circular(24),
-                  topRight: Radius.circular(24),
+                  topLeft: Radius.circular(AppRadius.xl),
+                  topRight: Radius.circular(AppRadius.xl),
                 ),
               ),
-              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 22),
+              padding: const EdgeInsets.all(AppSpacing.xxl),
               child: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                  Center(
-                    child: Container(
-                      width: 42,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade300,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  Row(
-                    children: [
-                      Container(
-                        width: 48,
-                        height: 48,
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
                         decoration: BoxDecoration(
-                          color: AppColors.danger.withValues(alpha: 0.13),
-                          borderRadius: BorderRadius.circular(14),
+                          color: AppColors.surfacePressed,
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
                         ),
-                        child: Icon(
-                          alarmOn
-                              ? Icons.notifications_active_rounded
-                              : Icons.crisis_alert_rounded,
-                          color: AppColors.danger,
-                          size: 26,
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Alarm GPS & Anti-Geser',
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.textPrimary,
-                              ),
-                            ),
-                            Text(
-                              'Tombol langsung ke alarm GPS & proteksi geser 40 meter',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 18),
-                  const Divider(height: 1),
-                  const SizedBox(height: 16),
-
-                  // Kartu Tombol Utama Alarm GPS
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: alarmOn
-                          ? const Color(0xFFFDECEC)
-                          : AppColors.background,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: alarmOn
-                            ? AppColors.danger
-                            : AppColors.primary.withValues(alpha: 0.18),
-                        width: alarmOn ? 1.6 : 1.0,
                       ),
                     ),
-                    child: Column(
+                    const SizedBox(height: AppSpacing.lg),
+                    Row(
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Flexible(
-                              child: Text(
-                                v?.name ?? 'Armada GPS',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppColors.textPrimary,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: (alarmOn
-                                        ? AppColors.danger
-                                        : AppColors.success)
-                                    .withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(99),
-                              ),
-                              child: Text(
-                                alarmOn ? 'ALARM BERBUNYI' : 'SIAGA (MATI)',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w800,
-                                  color: alarmOn
-                                      ? AppColors.danger
-                                      : AppColors.success,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 14),
-                        SizedBox(
-                          width: double.infinity,
-                          height: 52,
-                          child: ElevatedButton.icon(
-                            onPressed: (v?.id == null || sendingCmd)
-                                ? null
-                                : () async {
-                                    final targetOn = !alarmOn;
-                                    setSheetState(() => sendingCmd = true);
-                                    final ok = targetOn
-                                        ? await ApiService.testBuzzer(v!.id!)
-                                        : await ApiService.turnOffBuzzer(
-                                            v!.id!);
-                                    if (sheetCtx.mounted) {
-                                      setSheetState(() {
-                                        sendingCmd = false;
-                                        if (ok) {
-                                          alarmOn = targetOn;
-                                          if (!targetOn) antiMove40m = false;
-                                        }
-                                      });
-                                    }
-                                    onRefresh?.call();
-                                    if (context.mounted) {
-                                      ScaffoldMessenger.of(context)
-                                          .showSnackBar(
-                                        SnackBar(
-                                          content: Text(
-                                            ok
-                                                ? (targetOn
-                                                    ? 'Perintah NYALAKAN ALARM berhasil dikirim ke GPS!'
-                                                    : 'Perintah MATIKAN ALARM berhasil dikirim ke GPS!')
-                                                : 'Gagal menghubungi server alarm GPS.',
-                                          ),
-                                          backgroundColor: ok
-                                              ? (targetOn
-                                                  ? AppColors.danger
-                                                  : AppColors.primary)
-                                              : AppColors.danger,
-                                          behavior: SnackBarBehavior.floating,
-                                        ),
-                                      );
-                                    }
-                                  },
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: alarmOn
-                                  ? AppColors.textPrimary
-                                  : AppColors.danger,
-                              foregroundColor: Colors.white,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              elevation: 2,
-                            ),
-                            icon: Icon(
-                              alarmOn
-                                  ? Icons.volume_off_rounded
-                                  : Icons.campaign_rounded,
-                              size: 22,
-                            ),
-                            label: Text(
-                              sendingCmd
-                                  ? 'MENGHUBUNGKAN KE GPS...'
-                                  : (alarmOn
-                                      ? 'MATIKAN ALARM GPS'
-                                      : 'BUNYIKAN ALARM GPS'),
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 0.3,
-                              ),
-                            ),
+                        Container(
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            color: AppColors.errorSoft,
+                            borderRadius: BorderRadius.circular(AppRadius.lg),
+                          ),
+                          child: Icon(
+                            alarmOn
+                                ? Icons.notifications_active_rounded
+                                : Icons.crisis_alert_rounded,
+                            color: AppColors.error,
+                            size: 26,
                           ),
                         ),
-                        if (!alarmOn && v?.id != null) ...[
-                          const SizedBox(height: 8),
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Alarm GPS & Anti-Geser',
+                                style: AppTypography.displaySm,
+                              ),
+                              Text(
+                                'Tombol langsung ke alarm GPS & proteksi geser 40 meter',
+                                style: AppTypography.caption,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    const Divider(height: 1),
+                    const SizedBox(height: AppSpacing.lg),
+
+                    // Kartu Tombol Utama Alarm GPS
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(AppSpacing.lg),
+                      decoration: BoxDecoration(
+                        color: alarmOn
+                            ? AppColors.errorSoft
+                            : AppColors.canvasSoft,
+                        borderRadius: BorderRadius.circular(AppRadius.xl),
+                        border: Border.all(
+                          color: alarmOn
+                              ? AppColors.error
+                              : AppColors.surfacePressed,
+                          width: alarmOn ? 1.5 : 1.0,
+                        ),
+                      ),
+                      child: Column(
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  v?.name ?? 'Armada GPS',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTypography.bodySmStrong,
+                                ),
+                              ),
+                              const SizedBox(width: AppSpacing.sm),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.md,
+                                  vertical: AppSpacing.xxs,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: alarmOn
+                                      ? AppColors.error.withValues(alpha: 0.14)
+                                      : AppColors.successSoft,
+                                  borderRadius:
+                                      BorderRadius.circular(AppRadius.pill),
+                                ),
+                                child: Text(
+                                  alarmOn ? 'ALARM BERBUNYI' : 'SIAGA (MATI)',
+                                  style: AppTypography.caption.copyWith(
+                                    fontWeight: FontWeight.w500,
+                                    color: alarmOn
+                                        ? AppColors.error
+                                        : AppColors.success,
+                                    height: 1.2,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: AppSpacing.md),
                           SizedBox(
                             width: double.infinity,
-                            child: TextButton.icon(
-                              onPressed: sendingCmd
+                            height: 52,
+                            child: ElevatedButton.icon(
+                              onPressed: (v?.id == null || sendingCmd)
                                   ? null
                                   : () async {
+                                      final targetOn = !alarmOn;
                                       setSheetState(() => sendingCmd = true);
-                                      final ok = await ApiService.turnOffBuzzer(
-                                          v!.id!);
+                                      final ok = targetOn
+                                          ? await ApiService.testBuzzer(v!.id!)
+                                          : await ApiService.turnOffBuzzer(
+                                              v!.id!,
+                                            );
                                       if (sheetCtx.mounted) {
-                                        setSheetState(() => sendingCmd = false);
+                                        setSheetState(() {
+                                          sendingCmd = false;
+                                          if (ok) {
+                                            alarmOn = targetOn;
+                                            if (!targetOn) antiMove40m = false;
+                                          }
+                                        });
                                       }
                                       onRefresh?.call();
                                       if (context.mounted) {
-                                        ScaffoldMessenger.of(context)
-                                            .showSnackBar(
+                                        ScaffoldMessenger.of(
+                                          context,
+                                        ).showSnackBar(
                                           SnackBar(
                                             content: Text(
                                               ok
-                                                  ? 'Sinyal reset/matikan alarm dikirim ke GPS.'
-                                                  : 'Gagal mengirim sinyal ke GPS.',
+                                                  ? (targetOn
+                                                      ? 'Perintah NYALAKAN ALARM berhasil dikirim ke GPS!'
+                                                      : 'Perintah MATIKAN ALARM berhasil dikirim ke GPS!')
+                                                  : 'Gagal menghubungi server alarm GPS.',
                                             ),
+                                            backgroundColor: ok
+                                                ? (targetOn
+                                                    ? AppColors.error
+                                                    : AppColors.primary)
+                                                : AppColors.error,
                                             behavior: SnackBarBehavior.floating,
                                           ),
                                         );
                                       }
                                     },
-                              icon: const Icon(
-                                Icons.notifications_off_outlined,
-                                size: 16,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: alarmOn
+                                    ? AppColors.primary
+                                    : AppColors.error,
+                                foregroundColor: AppColors.onDark,
+                                textStyle: AppTypography.buttonMd,
+                                shape: const StadiumBorder(),
+                                elevation: 0,
                               ),
-                              label: const Text(
-                                'Paksa Matikan / Hentikan Sirene GPS',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
+                              icon: Icon(
+                                alarmOn
+                                    ? Icons.volume_off_rounded
+                                    : Icons.campaign_rounded,
+                                size: 22,
+                              ),
+                              label: Text(
+                                sendingCmd
+                                    ? 'MENGHUBUNGKAN KE GPS...'
+                                    : (alarmOn
+                                        ? 'MATIKAN ALARM GPS'
+                                        : 'BUNYIKAN ALARM GPS'),
+                              ),
+                            ),
+                          ),
+                          if (!alarmOn && v?.id != null) ...[
+                            const SizedBox(height: AppSpacing.sm),
+                            SizedBox(
+                              width: double.infinity,
+                              child: TextButton.icon(
+                                onPressed: sendingCmd
+                                    ? null
+                                    : () async {
+                                        setSheetState(() => sendingCmd = true);
+                                        final ok =
+                                            await ApiService.turnOffBuzzer(
+                                          v!.id!,
+                                        );
+                                        if (sheetCtx.mounted) {
+                                          setSheetState(
+                                            () => sendingCmd = false,
+                                          );
+                                        }
+                                        onRefresh?.call();
+                                        if (context.mounted) {
+                                          ScaffoldMessenger.of(context)
+                                              .showSnackBar(
+                                            SnackBar(
+                                              content: Text(
+                                                ok
+                                                    ? 'Sinyal reset/matikan alarm dikirim ke GPS.'
+                                                    : 'Gagal mengirim sinyal ke GPS.',
+                                              ),
+                                              behavior:
+                                                  SnackBarBehavior.floating,
+                                            ),
+                                          );
+                                        }
+                                      },
+                                icon: const Icon(
+                                  Icons.notifications_off_outlined,
+                                  size: 16,
+                                ),
+                                label: Text(
+                                  'Paksa Matikan / Hentikan Sirene GPS',
+                                  style: AppTypography.caption.copyWith(
+                                    color: AppColors.ink,
+                                    fontWeight: FontWeight.w500,
+                                  ),
                                 ),
                               ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: AppSpacing.md),
+
+                    // Proteksi Motor Digeser Sejauh 40 Meter
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(AppSpacing.lg),
+                      decoration: BoxDecoration(
+                        color: movedAlert
+                            ? AppColors.errorSoft
+                            : AppColors.canvasSoft,
+                        borderRadius: BorderRadius.circular(AppRadius.xl),
+                        border: Border.all(
+                          color: movedAlert
+                              ? AppColors.error
+                              : AppColors.surfacePressed,
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Alarm Anti-Geser 40 Meter',
+                                      style: AppTypography.bodySmStrong,
+                                    ),
+                                    const SizedBox(height: AppSpacing.xxs),
+                                    Text(
+                                      'Alarm GPS bunyi & kirim notifikasi saat motor digeser ≥ 40m',
+                                      style: AppTypography.caption,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Switch(
+                                value: antiMove40m,
+                                activeTrackColor: AppColors.error,
+                                onChanged: v?.id == null
+                                    ? null
+                                    : (val) async {
+                                        setSheetState(() => antiMove40m = val);
+                                        final ok =
+                                            await ApiService.setParkingMode(
+                                          v!.id!,
+                                          val,
+                                        );
+                                        if (!ok && sheetCtx.mounted) {
+                                          setSheetState(
+                                            () => antiMove40m = !val,
+                                          );
+                                        }
+                                        onRefresh?.call();
+                                        if (context.mounted) {
+                                          ScaffoldMessenger.of(
+                                            context,
+                                          ).showSnackBar(
+                                            SnackBar(
+                                              content: Text(
+                                                ok
+                                                    ? (val
+                                                        ? 'Proteksi Alarm Geser 40 Meter DIAKTIFKAN!'
+                                                        : 'Proteksi Alarm Geser 40 Meter DIMATIKAN.')
+                                                    : 'Gagal mengubah mode proteksi 40m.',
+                                              ),
+                                              behavior:
+                                                  SnackBarBehavior.floating,
+                                            ),
+                                          );
+                                        }
+                                      },
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  movedAlert
+                                      ? 'PERINGATAN: MOTOR BERGESER!'
+                                      : 'Jarak Pergeseran dari Titik Parkir',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTypography.caption.copyWith(
+                                    fontWeight: FontWeight.w500,
+                                    color: movedAlert
+                                        ? AppColors.error
+                                        : AppColors.body,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: AppSpacing.sm),
+                              Text(
+                                '${distM.toStringAsFixed(1)} / 40 m',
+                                style: AppTypography.caption.copyWith(
+                                  fontWeight: FontWeight.w500,
+                                  color: movedAlert
+                                      ? AppColors.error
+                                      : AppColors.ink,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(AppRadius.pill),
+                            child: LinearProgressIndicator(
+                              value: distProgress,
+                              minHeight: 7,
+                              backgroundColor: AppColors.surfacePressed,
+                              color: movedAlert
+                                  ? AppColors.error
+                                  : (distProgress >= 0.6
+                                      ? AppColors.warning
+                                      : AppColors.primary),
                             ),
                           ),
                         ],
-                      ],
-                    ),
-                  ),
-
-                  const SizedBox(height: 14),
-
-                  // Proteksi Motor Digeser Sejauh 40 Meter
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: movedAlert
-                          ? const Color(0xFFFDECEC)
-                          : AppColors.background,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: movedAlert
-                            ? AppColors.danger
-                            : AppColors.primary.withValues(alpha: 0.15),
                       ),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Alarm Anti-Geser 40 Meter',
-                                    style: TextStyle(
-                                      fontSize: 13.5,
-                                      fontWeight: FontWeight.bold,
-                                      color: AppColors.textPrimary,
-                                    ),
-                                  ),
-                                  SizedBox(height: 2),
-                                  Text(
-                                    'Alarm GPS bunyi & kirim notifikasi saat motor digeser ≥ 40m',
-                                    style: TextStyle(
-                                      fontSize: 11.5,
-                                      color: AppColors.textSecondary,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Switch(
-                              value: antiMove40m,
-                              activeTrackColor: AppColors.danger,
-                              onChanged: v?.id == null
-                                  ? null
-                                  : (val) async {
-                                      setSheetState(() => antiMove40m = val);
-                                      final ok =
-                                          await ApiService.setParkingMode(
-                                        v!.id!,
-                                        val,
-                                      );
-                                      if (!ok && sheetCtx.mounted) {
-                                        setSheetState(() => antiMove40m = !val);
-                                      }
-                                      onRefresh?.call();
-                                      if (context.mounted) {
-                                        ScaffoldMessenger.of(context)
-                                            .showSnackBar(
-                                          SnackBar(
-                                            content: Text(
-                                              ok
-                                                  ? (val
-                                                      ? 'Proteksi Alarm Geser 40 Meter DIAKTIFKAN!'
-                                                      : 'Proteksi Alarm Geser 40 Meter DIMATIKAN.')
-                                                  : 'Gagal mengubah mode proteksi 40m.',
-                                            ),
-                                            behavior: SnackBarBehavior.floating,
-                                          ),
-                                        );
-                                      }
-                                    },
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Flexible(
-                              child: Text(
-                                movedAlert
-                                    ? 'PERINGATAN: MOTOR BERGESER!'
-                                    : 'Jarak Pergeseran dari Titik Parkir',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: movedAlert
-                                      ? AppColors.danger
-                                      : AppColors.textSecondary,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              '${distM.toStringAsFixed(1)} / 40 m',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w800,
-                                color: movedAlert
-                                    ? AppColors.danger
-                                    : AppColors.textPrimary,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(99),
-                          child: LinearProgressIndicator(
-                            value: distProgress,
-                            minHeight: 7,
-                            backgroundColor: Colors.grey.shade200,
-                            color: movedAlert
-                                ? AppColors.danger
-                                : (distProgress >= 0.6
-                                    ? AppColors.warning
-                                    : AppColors.primary),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
 
-                  const SizedBox(height: 14),
+                    const SizedBox(height: AppSpacing.md),
 
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      onPressed: () async {
-                        await BackgroundAlertService.simulateMoveOutsideApp(
-                          delaySeconds: 5,
-                          vehicleName: v?.name ?? 'Honda Vario 160',
-                          vehiclePlate: v?.plate ?? 'AB 1234 XY',
-                          distanceM: 42.0,
-                        );
-                        if (ctx.mounted) Navigator.pop(ctx);
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Keluar aplikasi / Kunci Layar sekarang! Notifikasi motor digeser 40m akan muncul dalam 5 detik.',
-                              ),
-                              backgroundColor: AppColors.danger,
-                              duration: Duration(seconds: 4),
-                              behavior: SnackBarBehavior.floating,
-                            ),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () async {
+                          await BackgroundAlertService.simulateMoveOutsideApp(
+                            delaySeconds: 5,
+                            vehicleName: v?.name ?? 'Honda Vario 160',
+                            vehiclePlate: v?.plate ?? 'AB 1234 XY',
+                            distanceM: 42.0,
                           );
-                        }
-                      },
-                      icon: const Icon(
-                        Icons.notifications_active_outlined,
-                        size: 18,
-                      ),
-                      label: const Text(
-                        'Tes Notifikasi Motor Digeser 40m (5 Detik)',
-                        style: TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.danger,
-                        side: const BorderSide(color: AppColors.danger),
-                        padding: const EdgeInsets.symmetric(vertical: 11),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          if (ctx.mounted) Navigator.pop(ctx);
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Keluar aplikasi / Kunci Layar sekarang! Notifikasi motor digeser 40m akan muncul dalam 5 detik.',
+                                ),
+                                backgroundColor: AppColors.error,
+                                duration: Duration(seconds: 4),
+                                behavior: SnackBarBehavior.floating,
+                              ),
+                            );
+                          }
+                        },
+                        icon: const Icon(
+                          Icons.notifications_active_outlined,
+                          size: 18,
+                        ),
+                        label: const Text(
+                          'Tes Notifikasi Motor Digeser 40m (5 Detik)',
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.error,
+                          textStyle: AppTypography.bodySmStrong,
+                          side: const BorderSide(color: AppColors.error),
+                          padding: const EdgeInsets.symmetric(
+                            vertical: AppSpacing.md,
+                            horizontal: AppSpacing.lg,
+                          ),
+                          shape: const StadiumBorder(),
                         ),
                       ),
                     ),
-                  ),
 
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
+                    const SizedBox(height: AppSpacing.md),
+                    UberButton.primary(
+                      label: 'Tutup',
+                      expanded: true,
                       onPressed: () => Navigator.pop(ctx),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 13),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(13),
-                        ),
-                      ),
-                      child: const Text(
-                        'Tutup',
-                        style: TextStyle(fontWeight: FontWeight.bold),
-                      ),
                     ),
-                  ),
-                ],
-              ),
+                  ],
+                ),
               ),
             );
           },
@@ -596,11 +547,7 @@ class HomeQuickMenu extends StatelessWidget {
   }
 
   void _showShakeNotificationSheet(BuildContext context) {
-    showShakeSensitivitySheet(
-      context,
-      vehicle: vehicle,
-      onUpdated: onRefresh,
-    );
+    showShakeSensitivitySheet(context, vehicle: vehicle, onUpdated: onRefresh);
   }
 
   void _showBuzzerControl(BuildContext context) {
@@ -615,7 +562,8 @@ class HomeQuickMenu extends StatelessWidget {
       title: 'Kontrol Buzzer Servis',
       subtitle: 'Alarm pengingat ganti oli kendaraan',
       icon: Icons.notifications_active_rounded,
-      color: AppColors.primaryDark,
+      color: buzzerOn ? AppColors.error : AppColors.ink,
+      iconBg: buzzerOn ? AppColors.errorSoft : AppColors.canvasSoft,
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -625,75 +573,63 @@ class HomeQuickMenu extends StatelessWidget {
             isBadge: true,
             badgeColor: v?.isGpsFix == true
                 ? AppColors.success
-                : (isOnline ? AppColors.warning : AppColors.danger),
+                : (isOnline ? AppColors.warning : AppColors.error),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.sm),
           _buildInfoRow('Kendaraan', v?.name ?? 'Belum dipilih'),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.sm),
           _buildInfoRow(
             'Status Buzzer',
             buzzerOn ? 'SEDANG BERBUNYI' : 'MATI (STANDBY)',
             isBadge: true,
-            badgeColor: buzzerOn ? AppColors.danger : AppColors.success,
+            badgeColor: buzzerOn ? AppColors.error : AppColors.success,
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.sm),
           _buildInfoRow(
             'Jarak Tempuh Oli',
             '${oilKm.toStringAsFixed(1)} / ${oilLimit.toStringAsFixed(0)} km',
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.sm),
           _buildInfoRow(
             'Batas Kecepatan',
             '${(v?.speedLimitKmh ?? 110.0).toStringAsFixed(0)} km/jam',
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.sm),
           _buildInfoRow(
             'Kunci Parkir',
             v?.parkingMode == true ? 'AKTIF (40m)' : 'Nonaktif',
             isBadge: true,
-            badgeColor:
-                v?.parkingMode == true ? AppColors.warning : AppColors.textMuted,
+            badgeColor: v?.parkingMode == true
+                ? AppColors.warning
+                : AppColors.body,
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpacing.lg),
           if (v?.id != null) ...[
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: () async {
-                  final ok = await ApiService.findBike(v!.id!);
-                  onRefresh?.call();
-                  if (context.mounted) {
-                    Navigator.pop(context);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          ok
-                              ? 'Perintah Cari Motor (3x bunyi) terkirim ke perangkat.'
-                              : 'Gagal mengirim perintah Cari Motor.',
-                        ),
-                        backgroundColor:
-                            ok ? AppColors.primary : AppColors.danger,
-                        behavior: SnackBarBehavior.floating,
+            UberButton.secondary(
+              label: 'Cari Motor (Bunyi 3x)',
+              icon: Icons.campaign_rounded,
+              expanded: true,
+              onPressed: () async {
+                final ok = await ApiService.findBike(v!.id!);
+                onRefresh?.call();
+                if (context.mounted) {
+                  Navigator.pop(context);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        ok
+                            ? 'Perintah Cari Motor (3x bunyi) terkirim ke perangkat.'
+                            : 'Gagal mengirim perintah Cari Motor.',
                       ),
-                    );
-                  }
-                },
-                icon: const Icon(Icons.campaign_rounded, size: 18),
-                label: const Text(
-                  'Cari Motor (Bunyi 3x)',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.primary,
-                  side: const BorderSide(color: AppColors.primary),
-                  padding: const EdgeInsets.symmetric(vertical: 11),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-              ),
+                      backgroundColor:
+                          ok ? AppColors.primary : AppColors.error,
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
+                }
+              },
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpacing.sm),
             SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
@@ -710,24 +646,21 @@ class HomeQuickMenu extends StatelessWidget {
                               : 'Gagal mengirim perintah matikan buzzer.',
                         ),
                         backgroundColor:
-                            ok ? AppColors.primary : AppColors.danger,
+                            ok ? AppColors.primary : AppColors.error,
                         behavior: SnackBarBehavior.floating,
                       ),
                     );
                   }
                 },
                 icon: const Icon(Icons.volume_off_rounded, size: 18),
-                label: const Text(
-                  'Matikan Buzzer',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
+                label: const Text('Matikan Buzzer'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.danger,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
+                  backgroundColor: AppColors.error,
+                  foregroundColor: AppColors.onDark,
+                  textStyle: AppTypography.buttonMd,
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                  shape: const StadiumBorder(),
+                  elevation: 0,
                 ),
               ),
             ),
@@ -750,15 +683,17 @@ class HomeQuickMenu extends StatelessWidget {
         ? 'WAKTUNYA GANTI OLI'
         : (nearService ? 'MENDEKATI SERVIS' : 'AMAN');
     final Color statusColor = oilAlert
-        ? AppColors.danger
+        ? AppColors.error
         : (nearService ? AppColors.warning : AppColors.success);
 
     _showFeatureDialog(
       context,
       title: 'Servis & Pengingat Oli',
-      subtitle: 'Data odometer kendaraan (interval ${oilLimit.toStringAsFixed(0)} km)',
+      subtitle:
+          'Data odometer kendaraan (interval ${oilLimit.toStringAsFixed(0)} km)',
       icon: Icons.build_circle_rounded,
-      color: AppColors.primaryDark,
+      color: AppColors.ink,
+      iconBg: AppColors.canvasSoft,
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -768,58 +703,45 @@ class HomeQuickMenu extends StatelessWidget {
             isBadge: true,
             badgeColor: statusColor,
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.sm),
           _buildInfoRow('Armada', v?.name ?? '-'),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.sm),
           _buildInfoRow('Total Odometer', '${odoKm.toStringAsFixed(1)} km'),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.sm),
           _buildInfoRow(
             'Jarak Tempuh Oli',
             '${oilKm.toStringAsFixed(1)} / ${oilLimit.toStringAsFixed(0)} km',
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.sm),
           _buildInfoRow(
             'Sisa Jarak Servis',
             '${remainingKm.toStringAsFixed(1)} km',
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpacing.lg),
           if (v?.id != null)
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: () async {
-                  final ok = await ApiService.resetOdometer(v!.id!);
-                  onRefresh?.call();
-                  if (context.mounted) {
-                    Navigator.pop(context);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          ok
-                              ? 'Reset Oli & Odo berhasil dikirim ke perangkat (0.0 km).'
-                              : 'Gagal mengirim perintah Reset Oli & Odo.',
-                        ),
-                        backgroundColor:
-                            ok ? AppColors.primary : AppColors.danger,
-                        behavior: SnackBarBehavior.floating,
+            UberButton.primary(
+              label: 'Reset Oli & Odo ke 0 km',
+              icon: Icons.restart_alt_rounded,
+              expanded: true,
+              onPressed: () async {
+                final ok = await ApiService.resetOdometer(v!.id!);
+                onRefresh?.call();
+                if (context.mounted) {
+                  Navigator.pop(context);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        ok
+                            ? 'Reset Oli & Odo berhasil dikirim ke perangkat (0.0 km).'
+                            : 'Gagal mengirim perintah Reset Oli & Odo.',
                       ),
-                    );
-                  }
-                },
-                icon: const Icon(Icons.restart_alt_rounded, size: 18),
-                label: const Text(
-                  'Reset Oli & Odo ke 0 km',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-              ),
+                      backgroundColor:
+                          ok ? AppColors.primary : AppColors.error,
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
+                }
+              },
             ),
         ],
       ),
@@ -841,7 +763,8 @@ class HomeQuickMenu extends StatelessWidget {
       title: 'Laporan & Statistik Trip',
       subtitle: 'Data telemetri aktual perangkat GPS',
       icon: Icons.bar_chart_rounded,
-      color: AppColors.primaryDark,
+      color: AppColors.ink,
+      iconBg: AppColors.canvasSoft,
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -853,24 +776,33 @@ class HomeQuickMenu extends StatelessWidget {
                 ? AppColors.success
                 : (v?.isGpsOnline == true
                     ? AppColors.warning
-                    : AppColors.danger),
+                    : AppColors.error),
           ),
-          const SizedBox(height: 10),
-          _buildInfoRow('Kecepatan Saat Ini', '${speedKmh.toStringAsFixed(1)} km/jam'),
-          const SizedBox(height: 10),
-          _buildInfoRow('Kecepatan Maksimum', '${maxSpeed.toStringAsFixed(1)} km/jam'),
-          const SizedBox(height: 10),
-          _buildInfoRow('Kecepatan Rata-rata', '${avgSpeed.toStringAsFixed(1)} km/jam'),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.sm),
+          _buildInfoRow(
+            'Kecepatan Saat Ini',
+            '${speedKmh.toStringAsFixed(1)} km/jam',
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          _buildInfoRow(
+            'Kecepatan Maksimum',
+            '${maxSpeed.toStringAsFixed(1)} km/jam',
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          _buildInfoRow(
+            'Kecepatan Rata-rata',
+            '${avgSpeed.toStringAsFixed(1)} km/jam',
+          ),
+          const SizedBox(height: AppSpacing.sm),
           _buildInfoRow('Jarak Trip', '${tripKm.toStringAsFixed(2)} km'),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.sm),
           _buildInfoRow('Total Odometer', '${odoKm.toStringAsFixed(1)} km'),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.sm),
           _buildInfoRow(
             'Satelit & HDOP',
             '$sats sat • HDOP ${hdop > 0 ? hdop.toStringAsFixed(1) : '-'}',
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.sm),
           _buildInfoRow(
             'Koordinat Terakhir',
             v?.lastPosition != null
@@ -886,7 +818,7 @@ class HomeQuickMenu extends StatelessWidget {
     String label,
     String value, {
     bool isBadge = false,
-    Color badgeColor = AppColors.textMuted,
+    Color badgeColor = AppColors.body,
   }) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -896,26 +828,29 @@ class HomeQuickMenu extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+            style: AppTypography.bodySm,
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: AppSpacing.md),
         if (isBadge)
           Flexible(
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.xxs,
+              ),
               decoration: BoxDecoration(
-                color: badgeColor.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(12),
+                color: badgeColor.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(AppRadius.pill),
               ),
               child: Text(
                 value,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
+                style: AppTypography.caption.copyWith(
+                  fontWeight: FontWeight.w500,
                   color: badgeColor,
+                  height: 1.2,
                 ),
               ),
             ),
@@ -926,11 +861,7 @@ class HomeQuickMenu extends StatelessWidget {
               value,
               textAlign: TextAlign.right,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
-              ),
+              style: AppTypography.bodySmStrong,
             ),
           ),
       ],
@@ -948,8 +879,8 @@ class HomeQuickMenu extends StatelessWidget {
         'title': 'Live Lacak',
         'subtitle': 'Realtime GPS',
         'icon': Icons.near_me_rounded,
-        'color': AppColors.primaryDark,
-        'bg': AppColors.primaryLight,
+        'color': AppColors.onPrimary,
+        'bg': AppColors.primary,
         'onTap': onTrack,
       },
       {
@@ -964,8 +895,8 @@ class HomeQuickMenu extends StatelessWidget {
         'title': 'Alarm',
         'subtitle': alarmRinging ? 'BERBUNYI!' : 'Alarm GPS 40m',
         'icon': Icons.crisis_alert_rounded,
-        'color': AppColors.danger,
-        'bg': AppColors.dangerLight,
+        'color': alarmRinging ? AppColors.error : AppColors.primaryDark,
+        'bg': alarmRinging ? AppColors.errorSoft : AppColors.primaryLight,
         'onTap': () => _showAlarmControlSheet(context),
       },
       {
@@ -973,15 +904,19 @@ class HomeQuickMenu extends StatelessWidget {
         'subtitle': shakeDetected ? 'Terdeteksi!' : 'Notif Kunci',
         'icon': Icons.vibration_rounded,
         'color': shakeDetected ? AppColors.warning : AppColors.primaryDark,
-        'bg': shakeDetected ? AppColors.warningLight : AppColors.primaryLight,
+        'bg': shakeDetected ? AppColors.warningSoft : AppColors.primaryLight,
         'onTap': () => _showShakeNotificationSheet(context),
       },
       {
         'title': 'Buzzer',
         'subtitle': vehicle?.buzzerOn == true ? 'Alarm Aktif!' : 'Alarm & Cari',
         'icon': Icons.notifications_active_rounded,
-        'color': AppColors.primaryDark,
-        'bg': AppColors.primaryLight,
+        'color': vehicle?.buzzerOn == true
+            ? AppColors.error
+            : AppColors.primaryDark,
+        'bg': vehicle?.buzzerOn == true
+            ? AppColors.errorSoft
+            : AppColors.primaryLight,
         'onTap': () => _showBuzzerControl(context),
       },
       {
@@ -1005,42 +940,27 @@ class HomeQuickMenu extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Section Header
-        const Column(
+        Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Menu & Kontrol Armada',
-              style: TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary,
-                letterSpacing: -0.2,
-              ),
-            ),
-            SizedBox(height: 2),
+            Text('Menu & Kontrol Armada', style: AppTypography.displaySm),
+            const SizedBox(height: AppSpacing.xxs),
             Text(
               'Fitur telemetri dan kendali operasional GPS',
-              style: TextStyle(
-                fontSize: 12,
-                color: AppColors.textSecondary,
-              ),
+              style: AppTypography.caption,
             ),
           ],
         ),
-
-        const SizedBox(height: 14),
-
-        // Responsive scrollable quick menu with comfortable tap targets (>= 44x44px)
+        const SizedBox(height: AppSpacing.md),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           physics: const BouncingScrollPhysics(),
           child: Row(
             children: menuItems.map((item) {
               return Padding(
-                padding: const EdgeInsets.only(right: 10),
+                padding: const EdgeInsets.only(right: AppSpacing.sm),
                 child: SizedBox(
-                  width: 78,
+                  width: 96,
                   child: _buildMenuTile(
                     title: item['title'] as String,
                     icon: item['icon'] as IconData,
@@ -1065,23 +985,19 @@ class HomeQuickMenu extends StatelessWidget {
     required VoidCallback onTap,
   }) {
     return Material(
-      color: Colors.transparent,
+      color: AppColors.canvas,
+      borderRadius: BorderRadius.circular(AppRadius.xl),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+          padding: const EdgeInsets.symmetric(
+            vertical: AppSpacing.md,
+            horizontal: AppSpacing.xs,
+          ),
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Colors.grey.withValues(alpha: 0.08)),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.03),
-                blurRadius: 8,
-                offset: const Offset(0, 3),
-              ),
-            ],
+            borderRadius: BorderRadius.circular(AppRadius.xl),
+            border: Border.all(color: AppColors.surfacePressed),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -1092,22 +1008,21 @@ class HomeQuickMenu extends StatelessWidget {
                 height: 44,
                 decoration: BoxDecoration(
                   color: bg,
-                  borderRadius: BorderRadius.circular(14),
+                  shape: BoxShape.circle,
                 ),
                 child: Icon(icon, color: color, size: 22),
               ),
-              const SizedBox(height: 7),
+              const SizedBox(height: AppSpacing.xs),
               Text(
                 title,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
-                  letterSpacing: -0.2,
-                ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
+                style: AppTypography.caption.copyWith(
+                  color: AppColors.ink,
+                  fontWeight: FontWeight.w500,
+                  height: 1.2,
+                ),
               ),
             ],
           ),

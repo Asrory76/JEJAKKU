@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/app_colors.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_shadows.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_typography.dart';
 
 class HomeBottomNav extends StatelessWidget {
   final int currentIndex;
@@ -15,26 +18,22 @@ class HomeBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.only(left: 16, right: 16, bottom: 14, top: 4),
-      decoration: const BoxDecoration(color: Colors.transparent),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.xxs,
+        AppSpacing.lg,
+        AppSpacing.md,
+      ),
+      color: Colors.transparent,
       child: SafeArea(
         top: false,
         child: Container(
           height: 68,
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(26),
-            border: Border.all(
-              color: Colors.grey.withValues(alpha: 0.12),
-              width: 1,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.06),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
-              ),
-            ],
+            color: AppColors.canvas,
+            borderRadius: BorderRadius.circular(AppRadius.pill),
+            border: Border.all(color: AppColors.surfacePressed),
+            boxShadow: AppShadows.level3,
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -77,19 +76,18 @@ class HomeBottomNav extends StatelessWidget {
         onTap: () => onTap(index),
         splashColor: Colors.transparent,
         highlightColor: Colors.transparent,
+        customBorder: const StadiumBorder(),
         child: Center(
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 250),
             curve: Curves.easeInOut,
             padding: EdgeInsets.symmetric(
-              horizontal: isSelected ? 16 : 10,
-              vertical: 8,
+              horizontal: isSelected ? AppSpacing.lg : AppSpacing.sm,
+              vertical: AppSpacing.sm,
             ),
             decoration: BoxDecoration(
-              color: isSelected
-                  ? AppColors.primary.withValues(alpha: 0.12)
-                  : Colors.transparent,
-              borderRadius: BorderRadius.circular(18),
+              color: isSelected ? AppColors.primary : Colors.transparent,
+              borderRadius: BorderRadius.circular(AppRadius.pill),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -101,12 +99,12 @@ class HomeBottomNav extends StatelessWidget {
                   child: Icon(
                     isSelected ? activeIcon : icon,
                     key: ValueKey<bool>(isSelected),
-                    color: isSelected ? AppColors.primary : AppColors.textMuted,
-                    size: isSelected ? 23 : 22,
+                    color: isSelected ? AppColors.onPrimary : AppColors.body,
+                    size: isSelected ? 22 : 21,
                   ),
                 ),
                 if (isSelected) ...[
-                  const SizedBox(width: 6),
+                  const SizedBox(width: AppSpacing.xs),
                   Flexible(
                     child: AnimatedOpacity(
                       duration: const Duration(milliseconds: 200),
@@ -115,10 +113,8 @@ class HomeBottomNav extends StatelessWidget {
                         label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppColors.primaryDark,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
+                        style: AppTypography.bodySmStrong.copyWith(
+                          color: AppColors.onPrimary,
                         ),
                       ),
                     ),

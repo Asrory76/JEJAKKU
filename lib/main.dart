@@ -17,7 +17,7 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'JEJAKKU - GPS Tracker',
-      theme: AppTheme.lightTheme,
+      theme: AppTheme.light,
       home: const LoginPage(),
     );
   }

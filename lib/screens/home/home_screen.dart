@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 
-import '../../core/constants/app_colors.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_typography.dart';
+import '../../core/widgets/widgets.dart';
 import '../../models/vehicle_model.dart';
+import '../tracking/tracking_screen.dart';
 import '../../services/api_service.dart';
 import '../../services/background_alert_service.dart';
-import '../tracking/tracking_screen.dart';
 import 'tabs/account_tab.dart';
 import 'tabs/home_tab.dart';
 import 'tabs/search_tab.dart';
@@ -187,7 +190,7 @@ class _HomePageState extends State<HomePage> {
             content: Text(
               'Gagal menambah armada: ${e.toString().replaceAll('Exception: ', '')}',
             ),
-            backgroundColor: AppColors.danger,
+            backgroundColor: AppColors.error,
           ),
         );
       }
@@ -234,7 +237,7 @@ class _HomePageState extends State<HomePage> {
             content: Text(
               'Gagal memperbarui armada: ${e.toString().replaceAll('Exception: ', '')}',
             ),
-            backgroundColor: AppColors.danger,
+            backgroundColor: AppColors.error,
           ),
         );
       }
@@ -267,7 +270,7 @@ class _HomePageState extends State<HomePage> {
         messenger.showSnackBar(
           const SnackBar(
             content: Text('Gagal menghapus armada.'),
-            backgroundColor: AppColors.danger,
+            backgroundColor: AppColors.error,
           ),
         );
       }
@@ -278,7 +281,7 @@ class _HomePageState extends State<HomePage> {
             content: Text(
               'Gagal menghapus armada: ${e.toString().replaceAll('Exception: ', '')}',
             ),
-            backgroundColor: AppColors.danger,
+            backgroundColor: AppColors.error,
           ),
         );
       }
@@ -289,26 +292,25 @@ class _HomePageState extends State<HomePage> {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text(
-          'Hapus Armada?',
-          style: TextStyle(fontWeight: FontWeight.bold),
+        backgroundColor: AppColors.canvas,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.xl),
         ),
+        title: Text('Hapus Armada?', style: AppTypography.displaySm),
         content: Text(
           'Hapus ${vehicle.name} (${vehicle.plate}) dari daftar armada? Riwayat rute kendaraan ini juga akan dihapus.',
-          style: const TextStyle(fontSize: 13, height: 1.4),
+          style: AppTypography.bodySm,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text(
-              'Batal',
-              style: TextStyle(color: AppColors.textSecondary),
-            ),
+            child: const Text('Batal'),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.danger,
-              foregroundColor: Colors.white,
+              backgroundColor: AppColors.error,
+              foregroundColor: AppColors.onDark,
+              shape: const StadiumBorder(),
             ),
             onPressed: () {
               Navigator.pop(ctx);
@@ -337,145 +339,78 @@ class _HomePageState extends State<HomePage> {
         return StatefulBuilder(
           builder: (dialogCtx, setDialogState) {
             return AlertDialog(
+              backgroundColor: AppColors.canvas,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.xl),
+              ),
               title: Text(
                 isEdit ? 'Edit Armada' : 'Tambah Armada',
-                style: const TextStyle(fontWeight: FontWeight.bold),
+                style: AppTypography.displaySm,
               ),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Masukkan informasi kendaraan yang ingin dipantau.',
-                    style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                    style: AppTypography.bodySm,
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.lg),
                   Row(
                     children: [
                       Expanded(
-                        child: Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(AppRadii.md),
-                            onTap: () => setDialogState(() => isMotor = true),
-                            child: Container(
-                              constraints: const BoxConstraints(minHeight: 44),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 10,
-                              ),
-                              decoration: BoxDecoration(
-                                color: isMotor
-                                    ? AppColors.primary
-                                    : AppColors.primaryLight,
-                                borderRadius:
-                                    BorderRadius.circular(AppRadii.md),
-                              ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    Icons.two_wheeler_rounded,
-                                    size: 18,
-                                    color: isMotor
-                                        ? Colors.white
-                                        : AppColors.primaryDark,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    'Motor',
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.bold,
-                                      color: isMotor
-                                          ? Colors.white
-                                          : AppColors.primaryDark,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                        child: Center(
+                          child: UberChip(
+                            label: 'Motor',
+                            icon: Icons.two_wheeler_rounded,
+                            selected: isMotor,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.md,
+                              vertical: AppSpacing.sm,
                             ),
+                            onTap: () => setDialogState(() => isMotor = true),
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: AppSpacing.sm),
                       Expanded(
-                        child: Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(AppRadii.md),
-                            onTap: () => setDialogState(() => isMotor = false),
-                            child: Container(
-                              constraints: const BoxConstraints(minHeight: 44),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 10,
-                              ),
-                              decoration: BoxDecoration(
-                                color: !isMotor
-                                    ? AppColors.primary
-                                    : AppColors.primaryLight,
-                                borderRadius:
-                                    BorderRadius.circular(AppRadii.md),
-                              ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    Icons.directions_car_rounded,
-                                    size: 18,
-                                    color: !isMotor
-                                        ? Colors.white
-                                        : AppColors.primaryDark,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    'Mobil',
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.bold,
-                                      color: !isMotor
-                                          ? Colors.white
-                                          : AppColors.primaryDark,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                        child: Center(
+                          child: UberChip(
+                            label: 'Mobil',
+                            icon: Icons.directions_car_rounded,
+                            selected: !isMotor,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.md,
+                              vertical: AppSpacing.sm,
                             ),
+                            onTap: () => setDialogState(() => isMotor = false),
                           ),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
-                  TextField(
+                  const SizedBox(height: AppSpacing.md),
+                  UberTextField(
                     controller: nameController,
-                    decoration: InputDecoration(
-                      labelText: 'Nama Kendaraan',
-                      hintText: isMotor
-                          ? 'Contoh: Honda Vario 160'
-                          : 'Contoh: Toyota Avanza',
-                      prefixIcon: Icon(
-                        isMotor
-                            ? Icons.two_wheeler_rounded
-                            : Icons.directions_car_rounded,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                    labelText: 'Nama Kendaraan',
+                    hintText: isMotor
+                        ? 'Contoh: Honda Vario 160'
+                        : 'Contoh: Toyota Avanza',
+                    prefixIcon: Icon(
+                      isMotor
+                          ? Icons.two_wheeler_rounded
+                          : Icons.directions_car_rounded,
+                      color: AppColors.body,
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  TextField(
+                  const SizedBox(height: AppSpacing.md),
+                  UberTextField(
                     controller: plateController,
-                    decoration: InputDecoration(
-                      labelText: 'Nomor Kendaraan',
-                      hintText: 'Contoh: AB 1234 XY',
-                      prefixIcon:
-                          const Icon(Icons.confirmation_number_outlined),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                    labelText: 'Nomor Kendaraan',
+                    hintText: 'Contoh: AB 1234 XY',
+                    prefixIcon: const Icon(
+                      Icons.confirmation_number_outlined,
+                      color: AppColors.body,
                     ),
                   ),
                 ],
@@ -483,12 +418,10 @@ class _HomePageState extends State<HomePage> {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(ctx),
-                  child: const Text(
-                    'Batal',
-                    style: TextStyle(color: AppColors.textSecondary),
-                  ),
+                  child: const Text('Batal'),
                 ),
-                ElevatedButton(
+                UberButton.primary(
+                  label: isEdit ? 'Simpan' : 'Tambah',
                   onPressed: () {
                     if (nameController.text.trim().isEmpty ||
                         plateController.text.trim().isEmpty) {
@@ -524,11 +457,6 @@ class _HomePageState extends State<HomePage> {
                       );
                     }
                   },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                  ),
-                  child: Text(isEdit ? 'Simpan' : 'Tambah'),
                 ),
               ],
             );
@@ -543,18 +471,24 @@ class _HomePageState extends State<HomePage> {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        title: const Row(
+        backgroundColor: AppColors.canvas,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.xl),
+        ),
+        title: Row(
           children: [
-            Icon(Icons.warning_amber_rounded, color: AppColors.danger, size: 28),
-            SizedBox(width: 8),
+            const Icon(
+              Icons.warning_amber_rounded,
+              color: AppColors.error,
+              size: 26,
+            ),
+            const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: Text(
                 'KECELAKAAN TERDETEKSI!',
-                style: TextStyle(
-                  color: AppColors.danger,
-                  fontWeight: FontWeight.w900,
-                  fontSize: 16,
+                style: AppTypography.bodyMdStrong.copyWith(
+                  color: AppColors.error,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
@@ -565,7 +499,7 @@ class _HomePageState extends State<HomePage> {
           '• G-Force: ${vehicle.impactG.toStringAsFixed(2)} G\n'
           '• Sudut Kemiringan: ${vehicle.tiltDeg.toStringAsFixed(1)}°\n\n'
           'Buka peta pelacakan untuk melihat posisi kendaraan atau matikan sirene jika ini alarm palsu.',
-          style: const TextStyle(fontSize: 13, height: 1.4),
+          style: AppTypography.bodySm,
         ),
         actions: [
           TextButton(
@@ -576,15 +510,18 @@ class _HomePageState extends State<HomePage> {
                 _fetchVehicles(silent: true);
               }
             },
-            child: const Text(
+            child: Text(
               'Matikan Sirene',
-              style: TextStyle(color: AppColors.danger),
+              style: AppTypography.bodySmStrong.copyWith(
+                color: AppColors.error,
+              ),
             ),
           ),
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.danger,
-              foregroundColor: Colors.white,
+              backgroundColor: AppColors.error,
+              foregroundColor: AppColors.onDark,
+              shape: const StadiumBorder(),
             ),
             icon: const Icon(Icons.location_on_rounded, size: 16),
             label: const Text('Lihat di Peta'),
@@ -605,22 +542,24 @@ class _HomePageState extends State<HomePage> {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        title: const Row(
+        backgroundColor: AppColors.canvas,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.xl),
+        ),
+        title: Row(
           children: [
-            Icon(
+            const Icon(
               Icons.notifications_active_rounded,
-              color: AppColors.danger,
-              size: 28,
+              color: AppColors.error,
+              size: 26,
             ),
-            SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: Text(
                 'ALARM! MOTOR DIGESER!',
-                style: TextStyle(
-                  color: AppColors.danger,
-                  fontWeight: FontWeight.w900,
-                  fontSize: 16,
+                style: AppTypography.bodyMdStrong.copyWith(
+                  color: AppColors.error,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
@@ -629,7 +568,7 @@ class _HomePageState extends State<HomePage> {
         content: Text(
           '${vehicle.name} (${vehicle.plate}) terdeteksi bergeser sejauh ${shownDist.toStringAsFixed(0)} meter dari titik parkir (batas aman 40 meter) dan alarm GPS sedang berbunyi!\n\n'
           'Segera periksa lokasi motor di peta atau matikan alarm jika motor sedang Anda pindahkan.',
-          style: const TextStyle(fontSize: 13, height: 1.4),
+          style: AppTypography.bodySm,
         ),
         actions: [
           TextButton(
@@ -640,15 +579,18 @@ class _HomePageState extends State<HomePage> {
                 _fetchVehicles(silent: true);
               }
             },
-            child: const Text(
+            child: Text(
               'Matikan Alarm',
-              style: TextStyle(color: AppColors.danger),
+              style: AppTypography.bodySmStrong.copyWith(
+                color: AppColors.error,
+              ),
             ),
           ),
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.danger,
-              foregroundColor: Colors.white,
+              backgroundColor: AppColors.error,
+              foregroundColor: AppColors.onDark,
+              shape: const StadiumBorder(),
             ),
             icon: const Icon(Icons.location_on_rounded, size: 16),
             label: const Text('Lacak Motor'),

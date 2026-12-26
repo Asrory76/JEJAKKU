@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
-import '../../../core/constants/app_colors.dart';
+
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_typography.dart';
+import '../../../core/widgets/widgets.dart';
 import '../../../models/vehicle_model.dart';
 import '../../../services/api_service.dart';
 import '../../../services/background_alert_service.dart';
@@ -46,172 +50,139 @@ class _AccountContentState extends State<AccountContent> {
         (user?['email'] as String?) ?? 'Akun GPS Tracker Aktif';
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: () => _showEditProfileSheet(context),
-              borderRadius: BorderRadius.circular(18),
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(18),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.03),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
+          UberCard.softTinted(
+            width: double.infinity,
+            padding: const EdgeInsets.all(AppSpacing.xl),
+            onTap: () => _showEditProfileSheet(context),
+            child: Row(
+              children: [
+                Stack(
+                  children: [
+                    Container(
+                      width: 64,
+                      height: 64,
+                      decoration: const BoxDecoration(
+                        color: AppColors.primary,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Center(
+                        child: Text(
+                          displayName.isNotEmpty
+                              ? displayName[0].toUpperCase()
+                              : 'U',
+                          style: AppTypography.displayMd.copyWith(
+                            color: AppColors.onPrimary,
+                          ),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      right: 0,
+                      bottom: 0,
+                      child: Container(
+                        padding: const EdgeInsets.all(AppSpacing.xxs),
+                        decoration: BoxDecoration(
+                          color: AppColors.canvas,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: AppColors.surfacePressed),
+                        ),
+                        child: const Icon(
+                          Icons.edit_rounded,
+                          color: AppColors.primaryDark,
+                          size: 12,
+                        ),
+                      ),
                     ),
                   ],
                 ),
-                child: Row(
-                  children: [
-                    Stack(
-                      children: [
-                        Container(
-                          width: 65,
-                          height: 65,
-                          decoration: const BoxDecoration(
-                            color: AppColors.primaryLight,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Center(
-                            child: Text(
-                              displayName.isNotEmpty ? displayName[0].toUpperCase() : 'U',
-                              style: const TextStyle(
-                                color: AppColors.primary,
-                                fontSize: 26,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        ),
-                        Positioned(
-                          right: 0,
-                          bottom: 0,
-                          child: Container(
-                            padding: const EdgeInsets.all(4),
-                            decoration: const BoxDecoration(
-                              color: AppColors.primary,
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              Icons.edit_rounded,
-                              color: Colors.white,
-                              size: 12,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(width: 15),
-
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                const SizedBox(width: AppSpacing.lg),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
                         children: [
-                          Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  displayName,
-                                  style: const TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.bold,
-                                    color: AppColors.textPrimary,
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.primaryLight,
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: const Text(
-                                  'Edit',
-                                  style: TextStyle(
-                                    color: AppColors.primary,
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 5),
-                          Text(
-                            displayEmail,
-                            style: const TextStyle(
-                              color: AppColors.textSecondary,
-                              fontSize: 13,
+                          Flexible(
+                            child: Text(
+                              displayName,
+                              style: AppTypography.displaySm,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(width: AppSpacing.xs),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.sm,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.primaryLight,
+                              borderRadius:
+                                  BorderRadius.circular(AppRadius.pill),
+                            ),
+                            child: Text(
+                              'Edit',
+                              style: AppTypography.caption.copyWith(
+                                color: AppColors.primaryDark,
+                                fontWeight: FontWeight.w500,
+                                height: 1.2,
+                              ),
+                            ),
                           ),
                         ],
                       ),
-                    ),
-
-                    IconButton(
-                      icon: const Icon(Icons.edit_outlined, color: AppColors.primary),
-                      tooltip: 'Edit Profil',
-                      onPressed: () => _showEditProfileSheet(context),
-                    ),
-                  ],
+                      const SizedBox(height: AppSpacing.xxs),
+                      Text(
+                        displayEmail,
+                        style: AppTypography.bodySm,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
                 ),
-              ),
+                IconButton(
+                  icon: const Icon(
+                    Icons.edit_outlined,
+                    color: AppColors.primaryDark,
+                  ),
+                  tooltip: 'Edit Profil',
+                  onPressed: () => _showEditProfileSheet(context),
+                ),
+              ],
             ),
           ),
 
-          const SizedBox(height: 25),
-          const Text(
-            'Armada Saya',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: AppColors.textPrimary,
-            ),
-          ),
+          const SizedBox(height: AppSpacing.xxl),
+          Text('Armada Saya', style: AppTypography.displaySm),
+          const SizedBox(height: AppSpacing.md),
 
-          const SizedBox(height: 12),
-
-          Container(
+          UberCard.flat(
             width: double.infinity,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-            ),
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            border: Border.all(color: AppColors.surfacePressed),
             child: Column(
               children: [
                 if (widget.vehicles.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 18),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.xl,
+                    ),
                     child: Column(
                       children: [
-                        Icon(
+                        const Icon(
                           Icons.directions_car_outlined,
                           size: 38,
-                          color: AppColors.textMuted,
+                          color: AppColors.mute,
                         ),
-                        SizedBox(height: 8),
+                        const SizedBox(height: AppSpacing.sm),
                         Text(
                           'Belum ada armada terdaftar.',
-                          style: TextStyle(
-                            color: AppColors.textSecondary,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
+                          style: AppTypography.bodySmStrong.copyWith(
+                            color: AppColors.body,
                           ),
                         ),
                       ],
@@ -222,10 +193,17 @@ class _AccountContentState extends State<AccountContent> {
                     final VehicleModel vehicle = entry.value;
                     final bool isSelected = vehicle.id != null &&
                         vehicle.id == widget.selectedVehicleId;
+                    final Color statusColor = vehicle.isGpsFix
+                        ? AppColors.primaryBright
+                        : (vehicle.isGpsOnline
+                            ? AppColors.warning
+                            : AppColors.error);
 
                     return Padding(
                       padding: EdgeInsets.only(
-                        bottom: entry.key == widget.vehicles.length - 1 ? 0 : 10,
+                        bottom: entry.key == widget.vehicles.length - 1
+                            ? 0
+                            : AppSpacing.sm,
                       ),
                       child: Material(
                         color: Colors.transparent,
@@ -243,46 +221,45 @@ class _AccountContentState extends State<AccountContent> {
                               );
                             }
                           },
-                          borderRadius: BorderRadius.circular(AppRadii.md),
+                          borderRadius: BorderRadius.circular(AppRadius.xl),
                           child: Container(
-                            padding: const EdgeInsets.all(10),
+                            padding: const EdgeInsets.all(AppSpacing.md),
                             decoration: BoxDecoration(
                               color: isSelected
-                                  ? AppColors.primaryLight
-                                      .withValues(alpha: 0.55)
+                                  ? AppColors.primaryLight.withValues(alpha: 0.35)
                                   : Colors.transparent,
                               borderRadius:
-                                  BorderRadius.circular(AppRadii.md),
+                                  BorderRadius.circular(AppRadius.xl),
                               border: Border.all(
                                 color: isSelected
                                     ? AppColors.primary
                                     : Colors.transparent,
+                                width: isSelected ? 1.5 : 1,
                               ),
                             ),
                             child: Row(
                               children: [
                                 Container(
-                                  width: 50,
-                                  height: 50,
+                                  width: 48,
+                                  height: 48,
                                   decoration: BoxDecoration(
                                     color: isSelected
                                         ? AppColors.primary
                                         : AppColors.primaryLight,
-                                    borderRadius: BorderRadius.circular(14),
+                                    borderRadius:
+                                        BorderRadius.circular(AppRadius.lg),
                                   ),
                                   child: Icon(
                                     vehicle.isMotor
                                         ? Icons.two_wheeler_rounded
                                         : Icons.directions_car_rounded,
                                     color: isSelected
-                                        ? Colors.white
-                                        : AppColors.primary,
-                                    size: 28,
+                                        ? AppColors.onPrimary
+                                        : AppColors.primaryDark,
+                                    size: 26,
                                   ),
                                 ),
-
-                                const SizedBox(width: 13),
-
+                                const SizedBox(width: AppSpacing.md),
                                 Expanded(
                                   child: Column(
                                     crossAxisAlignment:
@@ -294,70 +271,59 @@ class _AccountContentState extends State<AccountContent> {
                                             child: Text(
                                               vehicle.name,
                                               overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: 15,
-                                              ),
+                                              style: AppTypography.bodyMdStrong,
                                             ),
                                           ),
                                           if (isSelected) ...[
-                                            const SizedBox(width: 6),
+                                            const SizedBox(
+                                              width: AppSpacing.xs,
+                                            ),
                                             Container(
                                               padding:
                                                   const EdgeInsets.symmetric(
-                                                horizontal: 7,
+                                                horizontal: AppSpacing.sm,
                                                 vertical: 2,
                                               ),
                                               decoration: BoxDecoration(
-                                                color: AppColors.primary,
+                                                color: AppColors.primaryLight,
                                                 borderRadius:
                                                     BorderRadius.circular(
-                                                  AppRadii.sm,
+                                                  AppRadius.pill,
                                                 ),
                                               ),
-                                              child: const Text(
+                                              child: Text(
                                                 'Aktif',
-                                                style: TextStyle(
-                                                  color: Colors.white,
-                                                  fontSize: 10,
-                                                  fontWeight: FontWeight.w800,
+                                                style: AppTypography.caption
+                                                    .copyWith(
+                                                  color: AppColors.primaryDark,
+                                                  fontWeight: FontWeight.w500,
+                                                  height: 1.2,
                                                 ),
                                               ),
                                             ),
                                           ],
                                         ],
                                       ),
-                                      const SizedBox(height: 4),
+                                      const SizedBox(height: AppSpacing.xxs),
                                       Text(
                                         vehicle.plate,
-                                        style: const TextStyle(
-                                          color: AppColors.textSecondary,
-                                          fontSize: 12,
-                                        ),
+                                        style: AppTypography.caption,
                                       ),
-                                      const SizedBox(height: 4),
+                                      const SizedBox(height: AppSpacing.xxs),
                                       Row(
                                         children: [
                                           Icon(
                                             Icons.circle,
                                             size: 8,
-                                            color: vehicle.isGpsFix
-                                                ? AppColors.success
-                                                : (vehicle.isGpsOnline
-                                                    ? AppColors.warning
-                                                    : AppColors.danger),
+                                            color: statusColor,
                                           ),
-                                          const SizedBox(width: 5),
+                                          const SizedBox(width: AppSpacing.xs),
                                           Text(
                                             vehicle.statusLabel,
-                                            style: TextStyle(
-                                              color: vehicle.isGpsFix
-                                                  ? AppColors.success
-                                                  : (vehicle.isGpsOnline
-                                                      ? AppColors.warning
-                                                      : AppColors.danger),
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.w600,
+                                            style:
+                                                AppTypography.caption.copyWith(
+                                              color: statusColor,
+                                              fontWeight: FontWeight.w500,
                                             ),
                                           ),
                                         ],
@@ -365,7 +331,6 @@ class _AccountContentState extends State<AccountContent> {
                                     ],
                                   ),
                                 ),
-
                                 SizedBox(
                                   width: 44,
                                   height: 44,
@@ -399,9 +364,15 @@ class _AccountContentState extends State<AccountContent> {
                                     child: PopupMenuButton<String>(
                                       tooltip: 'Kelola Armada',
                                       padding: EdgeInsets.zero,
+                                      color: AppColors.canvas,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(
+                                          AppRadius.xl,
+                                        ),
+                                      ),
                                       icon: const Icon(
                                         Icons.more_vert_rounded,
-                                        color: AppColors.textSecondary,
+                                        color: AppColors.body,
                                         size: 20,
                                       ),
                                       onSelected: (action) {
@@ -413,35 +384,46 @@ class _AccountContentState extends State<AccountContent> {
                                       },
                                       itemBuilder: (ctx) => [
                                         if (widget.onEditVehicle != null)
-                                          const PopupMenuItem<String>(
+                                          PopupMenuItem<String>(
                                             value: 'edit',
                                             child: Row(
                                               children: [
-                                                Icon(
+                                                const Icon(
                                                   Icons.edit_outlined,
                                                   size: 18,
                                                   color: AppColors.primaryDark,
                                                 ),
-                                                SizedBox(width: 8),
-                                                Text('Edit Armada'),
+                                                const SizedBox(
+                                                  width: AppSpacing.sm,
+                                                ),
+                                                Text(
+                                                  'Edit Armada',
+                                                  style: AppTypography.bodySm
+                                                      .copyWith(
+                                                    color: AppColors.ink,
+                                                  ),
+                                                ),
                                               ],
                                             ),
                                           ),
                                         if (widget.onDeleteVehicle != null)
-                                          const PopupMenuItem<String>(
+                                          PopupMenuItem<String>(
                                             value: 'delete',
                                             child: Row(
                                               children: [
-                                                Icon(
+                                                const Icon(
                                                   Icons.delete_outline_rounded,
                                                   size: 18,
-                                                  color: AppColors.danger,
+                                                  color: AppColors.error,
                                                 ),
-                                                SizedBox(width: 8),
+                                                const SizedBox(
+                                                  width: AppSpacing.sm,
+                                                ),
                                                 Text(
                                                   'Hapus Armada',
-                                                  style: TextStyle(
-                                                    color: AppColors.danger,
+                                                  style: AppTypography.bodySm
+                                                      .copyWith(
+                                                    color: AppColors.error,
                                                   ),
                                                 ),
                                               ],
@@ -457,58 +439,31 @@ class _AccountContentState extends State<AccountContent> {
                       ),
                     );
                   }),
-
-                const SizedBox(height: 15),
-
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: OutlinedButton.icon(
-                    onPressed: () {
-                      if (widget.onOpenAddVehicle != null) {
-                        widget.onOpenAddVehicle!();
-                      } else {
-                        _showAddVehicleDialog(context);
-                      }
-                    },
-                    icon: const Icon(Icons.add_rounded, color: AppColors.primary),
-                    label: const Text(
-                      'Tambah Armada',
-                      style: TextStyle(
-                        color: AppColors.primary,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: AppColors.primary),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(13),
-                      ),
-                    ),
-                  ),
+                const SizedBox(height: AppSpacing.lg),
+                UberButton.secondary(
+                  label: 'Tambah Armada',
+                  icon: Icons.add_rounded,
+                  expanded: true,
+                  onPressed: () {
+                    if (widget.onOpenAddVehicle != null) {
+                      widget.onOpenAddVehicle!();
+                    } else {
+                      _showAddVehicleDialog(context);
+                    }
+                  },
                 ),
               ],
             ),
           ),
 
-          const SizedBox(height: 25),
-          const Text(
-            'Pengaturan',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: AppColors.textPrimary,
-            ),
-          ),
+          const SizedBox(height: AppSpacing.xxl),
+          Text('Pengaturan', style: AppTypography.displaySm),
+          const SizedBox(height: AppSpacing.md),
 
-          const SizedBox(height: 12),
-
-          Container(
+          UberCard.flat(
             width: double.infinity,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-            ),
+            padding: EdgeInsets.zero,
+            border: Border.all(color: AppColors.surfacePressed),
             child: Column(
               children: [
                 _accountMenu(
@@ -517,28 +472,28 @@ class _AccountContentState extends State<AccountContent> {
                   subtitle: 'Ubah nama lengkap, email, dan telepon',
                   onTap: () => _showEditProfileSheet(context),
                 ),
-                const Divider(height: 1, indent: 70),
+                const Divider(height: 1, indent: 72),
                 _accountMenu(
                   icon: Icons.notifications_none_rounded,
                   title: 'Notifikasi',
                   subtitle: 'Atur peringatan dan status armada',
                   onTap: () => _showNotificationSettings(context),
                 ),
-                const Divider(height: 1, indent: 70),
+                const Divider(height: 1, indent: 72),
                 _accountMenu(
                   icon: Icons.security_rounded,
                   title: 'Keamanan Akun',
                   subtitle: 'Kata sandi dan autentikasi',
                   onTap: () => _showSecurityDialog(context),
                 ),
-                const Divider(height: 1, indent: 70),
+                const Divider(height: 1, indent: 72),
                 _accountMenu(
                   icon: Icons.help_outline_rounded,
                   title: 'Bantuan & Dukungan',
                   subtitle: 'Panduan penggunaan & FAQ aplikasi',
                   onTap: () => _showHelpDialog(context),
                 ),
-                const Divider(height: 1, indent: 70),
+                const Divider(height: 1, indent: 72),
                 _accountMenu(
                   icon: Icons.info_outline_rounded,
                   title: 'Tentang Aplikasi',
@@ -549,7 +504,7 @@ class _AccountContentState extends State<AccountContent> {
                       applicationName: 'JEJAKKU GPS Tracker',
                       applicationVersion: '1.0.0',
                       applicationIcon: ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(AppRadius.lg),
                         child: Image.asset(
                           'assets/images/logo.png',
                           width: 44,
@@ -570,59 +525,56 @@ class _AccountContentState extends State<AccountContent> {
             ),
           ),
 
-          const SizedBox(height: 20),
+          const SizedBox(height: AppSpacing.xl),
 
           SizedBox(
             width: double.infinity,
-            height: 50,
+            height: 48,
             child: OutlinedButton.icon(
-              onPressed: () {
-                _showLogoutConfirmDialog(context);
-              },
-              icon: const Icon(Icons.logout_rounded, color: AppColors.danger),
-              label: const Text(
+              onPressed: () => _showLogoutConfirmDialog(context),
+              icon: const Icon(Icons.logout_rounded, color: AppColors.error),
+              label: Text(
                 'Keluar dari Akun',
-                style: TextStyle(
-                  color: AppColors.danger,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: AppTypography.buttonMd.copyWith(color: AppColors.error),
               ),
               style: OutlinedButton.styleFrom(
-                side: const BorderSide(color: AppColors.danger),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadii.md),
-                ),
+                backgroundColor: AppColors.canvas,
+                foregroundColor: AppColors.error,
+                side: const BorderSide(color: AppColors.error, width: 1.5),
+                shape: const StadiumBorder(),
               ),
             ),
           ),
 
-          const SizedBox(height: 30),
+          const SizedBox(height: AppSpacing.xxxl),
         ],
       ),
     );
   }
 
   void _showLogoutConfirmDialog(BuildContext context) {
-    showDialog(
+    showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text(
-          'Konfirmasi Keluar',
-          style: TextStyle(fontWeight: FontWeight.bold),
+        backgroundColor: AppColors.canvas,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.xl),
         ),
-        content: const Text('Apakah Anda yakin ingin keluar dari akun?'),
+        title: Text('Konfirmasi Keluar', style: AppTypography.displaySm),
+        content: Text(
+          'Apakah Anda yakin ingin keluar dari akun?',
+          style: AppTypography.bodySm,
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text(
-              'Batal',
-              style: TextStyle(color: AppColors.textSecondary),
-            ),
+            child: const Text('Batal'),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.danger,
-              foregroundColor: Colors.white,
+              backgroundColor: AppColors.error,
+              foregroundColor: AppColors.onDark,
+              shape: const StadiumBorder(),
             ),
             onPressed: () {
               Navigator.pop(ctx);
@@ -632,7 +584,7 @@ class _AccountContentState extends State<AccountContent> {
               // Kembali ke LoginPage dan bersihkan stack navigasi
               Navigator.pushAndRemoveUntil(
                 context,
-                MaterialPageRoute(builder: (_) => const LoginPage()),
+                MaterialPageRoute<void>(builder: (_) => const LoginPage()),
                 (route) => false,
               );
             },
@@ -651,47 +603,35 @@ class _AccountContentState extends State<AccountContent> {
   }) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AppRadius.xl),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.md,
+        ),
         child: Row(
           children: [
             Container(
-              width: 45,
-              height: 45,
+              width: 44,
+              height: 44,
               decoration: BoxDecoration(
                 color: AppColors.primaryLight,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppRadius.lg),
               ),
-              child: Icon(icon, color: AppColors.primary),
+              child: Icon(icon, color: AppColors.primaryDark),
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    subtitle,
-                    style: const TextStyle(
-                      fontSize: 11.5,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
+                  Text(title, style: AppTypography.bodySmStrong),
+                  const SizedBox(height: AppSpacing.xxs),
+                  Text(subtitle, style: AppTypography.caption),
                 ],
               ),
             ),
-            const Icon(
-              Icons.chevron_right_rounded,
-              color: AppColors.textMuted,
-            ),
+            const Icon(Icons.chevron_right_rounded, color: AppColors.mute),
           ],
         ),
       ),
@@ -709,146 +649,75 @@ class _AccountContentState extends State<AccountContent> {
         return StatefulBuilder(
           builder: (dialogCtx, setDialogState) {
             return AlertDialog(
-              title: const Text(
-                'Tambah Armada',
-                style: TextStyle(fontWeight: FontWeight.bold),
+              backgroundColor: AppColors.canvas,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.xl),
               ),
+              title: Text('Tambah Armada', style: AppTypography.displaySm),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Masukkan informasi kendaraan yang ingin dipantau.',
-                    style:
-                        TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                    style: AppTypography.bodySm,
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.lg),
                   Row(
                     children: [
                       Expanded(
-                        child: Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(AppRadii.md),
-                            onTap: () => setDialogState(() => isMotor = true),
-                            child: Container(
-                              constraints: const BoxConstraints(minHeight: 44),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 10,
-                              ),
-                              decoration: BoxDecoration(
-                                color: isMotor
-                                    ? AppColors.primary
-                                    : AppColors.primaryLight,
-                                borderRadius:
-                                    BorderRadius.circular(AppRadii.md),
-                              ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    Icons.two_wheeler_rounded,
-                                    size: 18,
-                                    color: isMotor
-                                        ? Colors.white
-                                        : AppColors.primaryDark,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    'Motor',
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.bold,
-                                      color: isMotor
-                                          ? Colors.white
-                                          : AppColors.primaryDark,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                        child: Center(
+                          child: UberChip(
+                            label: 'Motor',
+                            icon: Icons.two_wheeler_rounded,
+                            selected: isMotor,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.md,
+                              vertical: AppSpacing.sm,
                             ),
+                            onTap: () => setDialogState(() => isMotor = true),
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: AppSpacing.sm),
                       Expanded(
-                        child: Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(AppRadii.md),
-                            onTap: () => setDialogState(() => isMotor = false),
-                            child: Container(
-                              constraints: const BoxConstraints(minHeight: 44),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 10,
-                              ),
-                              decoration: BoxDecoration(
-                                color: !isMotor
-                                    ? AppColors.primary
-                                    : AppColors.primaryLight,
-                                borderRadius:
-                                    BorderRadius.circular(AppRadii.md),
-                              ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    Icons.directions_car_rounded,
-                                    size: 18,
-                                    color: !isMotor
-                                        ? Colors.white
-                                        : AppColors.primaryDark,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    'Mobil',
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.bold,
-                                      color: !isMotor
-                                          ? Colors.white
-                                          : AppColors.primaryDark,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                        child: Center(
+                          child: UberChip(
+                            label: 'Mobil',
+                            icon: Icons.directions_car_rounded,
+                            selected: !isMotor,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.md,
+                              vertical: AppSpacing.sm,
                             ),
+                            onTap: () => setDialogState(() => isMotor = false),
                           ),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
-                  TextField(
+                  const SizedBox(height: AppSpacing.md),
+                  UberTextField(
                     controller: nameController,
-                    decoration: InputDecoration(
-                      labelText: 'Nama Kendaraan',
-                      hintText: isMotor
-                          ? 'Contoh: Honda Vario 160'
-                          : 'Contoh: Toyota Avanza',
-                      prefixIcon: Icon(
-                        isMotor
-                            ? Icons.two_wheeler_rounded
-                            : Icons.directions_car_rounded,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                    labelText: 'Nama Kendaraan',
+                    hintText: isMotor
+                        ? 'Contoh: Honda Vario 160'
+                        : 'Contoh: Toyota Avanza',
+                    prefixIcon: Icon(
+                      isMotor
+                          ? Icons.two_wheeler_rounded
+                          : Icons.directions_car_rounded,
+                      color: AppColors.body,
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  TextField(
+                  const SizedBox(height: AppSpacing.md),
+                  UberTextField(
                     controller: plateController,
-                    decoration: InputDecoration(
-                      labelText: 'Nomor Kendaraan',
-                      hintText: 'Contoh: AB 1234 XY',
-                      prefixIcon:
-                          const Icon(Icons.confirmation_number_outlined),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                    labelText: 'Nomor Kendaraan',
+                    hintText: 'Contoh: AB 1234 XY',
+                    prefixIcon: const Icon(
+                      Icons.confirmation_number_outlined,
+                      color: AppColors.body,
                     ),
                   ),
                 ],
@@ -858,12 +727,10 @@ class _AccountContentState extends State<AccountContent> {
                   onPressed: () {
                     Navigator.pop(context);
                   },
-                  child: const Text(
-                    'Batal',
-                    style: TextStyle(color: AppColors.textSecondary),
-                  ),
+                  child: const Text('Batal'),
                 ),
-                ElevatedButton(
+                UberButton.primary(
+                  label: 'Tambah',
                   onPressed: () {
                     if (nameController.text.trim().isEmpty ||
                         plateController.text.trim().isEmpty) {
@@ -885,11 +752,6 @@ class _AccountContentState extends State<AccountContent> {
                     Navigator.pop(context);
                     widget.onAddVehicle(newVehicle);
                   },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                  ),
-                  child: const Text('Tambah'),
                 ),
               ],
             );
@@ -917,12 +779,15 @@ class _AccountContentState extends State<AccountContent> {
           builder: (sheetCtx, setSheetState) {
             return Container(
               decoration: const BoxDecoration(
-                color: Colors.white,
+                color: AppColors.canvas,
                 borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(AppRadii.xl),
+                  top: Radius.circular(AppRadius.xl),
                 ),
               ),
-              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 20),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.xl,
+                vertical: AppSpacing.xl,
+              ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -932,28 +797,28 @@ class _AccountContentState extends State<AccountContent> {
                       width: 40,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: Colors.grey.shade300,
-                        borderRadius: BorderRadius.circular(10),
+                        color: AppColors.surfacePressed,
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  const Text(
-                    'Pengaturan Notifikasi',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 4),
-                  const Text(
+                  const SizedBox(height: AppSpacing.lg),
+                  Text('Pengaturan Notifikasi', style: AppTypography.displaySm),
+                  const SizedBox(height: AppSpacing.xxs),
+                  Text(
                     'Kelola pemberitahuan guncangan GPS luar aplikasi dan servis berkala.',
-                    style:
-                        TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                    style: AppTypography.caption,
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.lg),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Notifikasi Guncangan & Pergerakan GPS'),
-                    subtitle: const Text(
+                    title: Text(
+                      'Notifikasi Guncangan & Pergerakan GPS',
+                      style: AppTypography.bodySmStrong,
+                    ),
+                    subtitle: Text(
                       'Muncul di layar kunci & layar utama saat di luar aplikasi',
+                      style: AppTypography.caption,
                     ),
                     value: shakeEnabled,
                     activeTrackColor: AppColors.primary,
@@ -974,34 +839,35 @@ class _AccountContentState extends State<AccountContent> {
                       }
                     },
                   ),
-                  const SizedBox(height: 6),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      onPressed: () {
-                        Navigator.pop(ctx);
-                        showShakeSensitivitySheet(
-                          context,
-                          vehicle: widget.vehicles.isNotEmpty
-                              ? widget.vehicles.first
-                              : null,
-                          onUpdated: () {
-                            if (mounted) setState(() {});
-                          },
-                        );
-                      },
-                      icon: const Icon(Icons.tune_rounded, size: 18),
-                      label: Text(
+                  const SizedBox(height: AppSpacing.xs),
+                  UberButton.secondary(
+                    expanded: true,
+                    icon: Icons.tune_rounded,
+                    label:
                         'Atur Sensitivitas Guncangan (${BackgroundAlertService.currentThresholdG.toStringAsFixed(2)} G • ${BackgroundAlertService.currentTiltDeg.toStringAsFixed(0)}°)',
-                      ),
-                    ),
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      showShakeSensitivitySheet(
+                        context,
+                        vehicle: widget.vehicles.isNotEmpty
+                            ? widget.vehicles.first
+                            : null,
+                        onUpdated: () {
+                          if (mounted) setState(() {});
+                        },
+                      );
+                    },
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpacing.sm),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Pengingat Servis Oli 2.000 km'),
-                    subtitle: const Text(
+                    title: Text(
+                      'Pengingat Servis Oli 2.000 km',
+                      style: AppTypography.bodySmStrong,
+                    ),
+                    subtitle: Text(
                       'Pemberitahuan saat odometer mencapai batas penggantian oli',
+                      style: AppTypography.caption,
                     ),
                     value: _serviceReminderEnabled,
                     activeTrackColor: AppColors.primary,
@@ -1027,35 +893,44 @@ class _AccountContentState extends State<AccountContent> {
 
   void _showSecurityDialog(BuildContext context) {
     final user = ApiService.currentUser;
-    showDialog(
+    showDialog<void>(
       context: context,
       builder: (ctx) {
         return AlertDialog(
-          title: const Text('Keamanan & Sesi Akun', style: TextStyle(fontWeight: FontWeight.bold)),
+          backgroundColor: AppColors.canvas,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.xl),
+          ),
+          title: Text('Keamanan & Sesi Akun', style: AppTypography.displaySm),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Username: ${user?['username'] ?? '-'}'),
-              const SizedBox(height: 6),
-              Text('Email: ${user?['email'] ?? '-'}'),
-              const SizedBox(height: 6),
-              Text('Status Token: ${ApiService.token != null ? 'Aktif (Tervalidasi)' : 'Offline'}'),
-              const SizedBox(height: 12),
-              const Text(
+              Text(
+                'Username: ${user?['username'] ?? '-'}',
+                style: AppTypography.bodySm,
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                'Email: ${user?['email'] ?? '-'}',
+                style: AppTypography.bodySm,
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                'Status Token: ${ApiService.token != null ? 'Aktif (Tervalidasi)' : 'Offline'}',
+                style: AppTypography.bodySm,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Text(
                 'Kata sandi Anda dilindungi enkripsi backend server.',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                style: AppTypography.caption,
               ),
             ],
           ),
           actions: [
-            ElevatedButton(
+            UberButton.primary(
+              label: 'Tutup',
               onPressed: () => Navigator.pop(ctx),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
-              ),
-              child: const Text('Tutup'),
             ),
           ],
         );
@@ -1064,17 +939,22 @@ class _AccountContentState extends State<AccountContent> {
   }
 
   void _showHelpDialog(BuildContext context) {
-    showModalBottomSheet(
+    showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (ctx) {
         return Container(
           decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+            color: AppColors.canvas,
+            borderRadius: BorderRadius.vertical(
+              top: Radius.circular(AppRadius.xl),
+            ),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 20),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.xl,
+            vertical: AppSpacing.xl,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1084,34 +964,28 @@ class _AccountContentState extends State<AccountContent> {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
-                    borderRadius: BorderRadius.circular(10),
+                    color: AppColors.surfacePressed,
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
-              const Text(
+              const SizedBox(height: AppSpacing.lg),
+              Text(
                 'Bantuan & Panduan Cepat',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                style: AppTypography.displaySm,
               ),
-              const SizedBox(height: 12),
-              const Text(
+              const SizedBox(height: AppSpacing.md),
+              Text(
                 '1. Cara Memantau Armada:\nBuka tab Beranda atau Radar GPS, lalu ketuk kendaraan untuk melihat peta rute real-time.\n\n'
                 '2. Menambah Kendaraan Baru:\nGunakan tombol "Tambah Armada" di menu akun atau beranda dengan memasukkan nama dan nomor plat.\n\n'
                 '3. Sinkronisasi Data:\nTekan ikon segarkan di sudut kanan atas untuk memperbarui koordinat terbaru dari server.',
-                style: TextStyle(fontSize: 13, height: 1.4, color: AppColors.textSecondary),
+                style: AppTypography.bodySm,
               ),
-              const SizedBox(height: 18),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () => Navigator.pop(ctx),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                  ),
-                  child: const Text('Tutup Panduan'),
-                ),
+              const SizedBox(height: AppSpacing.lg),
+              UberButton.primary(
+                label: 'Tutup Panduan',
+                expanded: true,
+                onPressed: () => Navigator.pop(ctx),
               ),
             ],
           ),
@@ -1134,7 +1008,7 @@ class _AccountContentState extends State<AccountContent> {
     final phoneController = TextEditingController(text: currentPhone);
     bool isSaving = false;
 
-    showModalBottomSheet(
+    showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -1150,10 +1024,17 @@ class _AccountContentState extends State<AccountContent> {
                   maxHeight: MediaQuery.of(context).size.height * 0.88,
                 ),
                 decoration: const BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                  color: AppColors.canvas,
+                  borderRadius: BorderRadius.vertical(
+                    top: Radius.circular(AppRadius.xl),
+                  ),
                 ),
-                padding: const EdgeInsets.fromLTRB(22, 12, 22, 22),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.xl,
+                  AppSpacing.md,
+                  AppSpacing.xl,
+                  AppSpacing.xl,
+                ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1163,14 +1044,12 @@ class _AccountContentState extends State<AccountContent> {
                         width: 44,
                         height: 4,
                         decoration: BoxDecoration(
-                          color: Colors.grey.shade300,
-                          borderRadius: BorderRadius.circular(10),
+                          color: AppColors.surfacePressed,
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
                         ),
                       ),
                     ),
-                    const SizedBox(height: 18),
-
-                    // Header
+                    const SizedBox(height: AppSpacing.lg),
                     Row(
                       children: [
                         Container(
@@ -1178,48 +1057,42 @@ class _AccountContentState extends State<AccountContent> {
                           height: 48,
                           decoration: BoxDecoration(
                             color: AppColors.primaryLight,
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(AppRadius.lg),
                           ),
                           child: const Icon(
                             Icons.manage_accounts_rounded,
-                            color: AppColors.primary,
-                            size: 28,
+                            color: AppColors.primaryDark,
+                            size: 26,
                           ),
                         ),
-                        const SizedBox(width: 14),
-                        const Expanded(
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
                                 'Edit Profil Pengguna',
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.textPrimary,
-                                ),
+                                style: AppTypography.displaySm,
                               ),
                               Text(
                                 'Perbarui identitas profil akun Anda',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: AppColors.textSecondary,
-                                ),
+                                style: AppTypography.caption,
                               ),
                             ],
                           ),
                         ),
                         IconButton(
-                          icon: const Icon(Icons.close_rounded, color: AppColors.textMuted),
+                          icon: const Icon(
+                            Icons.close_rounded,
+                            color: AppColors.body,
+                          ),
                           onPressed: () => Navigator.pop(ctx),
                         ),
                       ],
                     ),
-
-                    const SizedBox(height: 16),
+                    const SizedBox(height: AppSpacing.lg),
                     const Divider(height: 1),
-                    const SizedBox(height: 16),
-
+                    const SizedBox(height: AppSpacing.lg),
                     Flexible(
                       child: SingleChildScrollView(
                         child: Column(
@@ -1227,254 +1100,184 @@ class _AccountContentState extends State<AccountContent> {
                           children: [
                             if (username.isNotEmpty) ...[
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.md,
+                                  vertical: AppSpacing.sm,
+                                ),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFF4F7F8),
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: Colors.grey.shade200),
+                                  color: AppColors.canvasSoft,
+                                  borderRadius:
+                                      BorderRadius.circular(AppRadius.md),
                                 ),
                                 child: Row(
                                   children: [
                                     const Icon(
                                       Icons.alternate_email_rounded,
                                       size: 18,
-                                      color: AppColors.primary,
+                                      color: AppColors.primaryDark,
                                     ),
-                                    const SizedBox(width: 10),
-                                    Text(
-                                      'Username: $username',
-                                      style: const TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w600,
-                                        color: AppColors.textPrimary,
+                                    const SizedBox(width: AppSpacing.sm),
+                                    Flexible(
+                                      child: Text(
+                                        'Username: $username',
+                                        overflow: TextOverflow.ellipsis,
+                                        style: AppTypography.bodySmStrong,
                                       ),
                                     ),
                                     const Spacer(),
                                     Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                      decoration: BoxDecoration(
-                                        color: Colors.grey.shade200,
-                                        borderRadius: BorderRadius.circular(6),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: AppSpacing.sm,
+                                        vertical: 2,
                                       ),
-                                      child: const Text(
+                                      decoration: BoxDecoration(
+                                        color: AppColors.canvas,
+                                        borderRadius: BorderRadius.circular(
+                                          AppRadius.pill,
+                                        ),
+                                      ),
+                                      child: Text(
                                         'Permanen',
-                                        style: TextStyle(
-                                          fontSize: 10,
-                                          color: AppColors.textSecondary,
-                                          fontWeight: FontWeight.w600,
+                                        style: AppTypography.caption.copyWith(
+                                          color: AppColors.body,
+                                          fontWeight: FontWeight.w500,
+                                          height: 1.2,
                                         ),
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
-                              const SizedBox(height: 16),
+                              const SizedBox(height: AppSpacing.lg),
                             ],
-
-                            // Nama Lengkap
-                            const Text(
+                            Text(
                               'Nama Lengkap',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.textPrimary,
-                              ),
+                              style: AppTypography.bodySmStrong,
                             ),
-                            const SizedBox(height: 6),
-                            TextField(
+                            const SizedBox(height: AppSpacing.xs),
+                            UberTextField(
                               controller: nameController,
-                              decoration: InputDecoration(
-                                hintText: 'Masukkan nama lengkap',
-                                prefixIcon: const Icon(
-                                  Icons.badge_outlined,
-                                  color: AppColors.primary,
-                                ),
-                                filled: true,
-                                fillColor: const Color(0xFFF8FAFB),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: BorderSide(color: Colors.grey.shade300),
-                                ),
-                                enabledBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: BorderSide(color: Colors.grey.shade300),
-                                ),
+                              hintText: 'Masukkan nama lengkap',
+                              prefixIcon: const Icon(
+                                Icons.badge_outlined,
+                                color: AppColors.body,
                               ),
                             ),
-
-                            const SizedBox(height: 14),
-
-                            // Email
-                            const Text(
+                            const SizedBox(height: AppSpacing.md),
+                            Text(
                               'Alamat Email',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.textPrimary,
-                              ),
+                              style: AppTypography.bodySmStrong,
                             ),
-                            const SizedBox(height: 6),
-                            TextField(
+                            const SizedBox(height: AppSpacing.xs),
+                            UberTextField(
                               controller: emailController,
+                              hintText: 'nama@email.com',
                               keyboardType: TextInputType.emailAddress,
-                              decoration: InputDecoration(
-                                hintText: 'nama@email.com',
-                                prefixIcon: const Icon(
-                                  Icons.mail_outline_rounded,
-                                  color: AppColors.primary,
-                                ),
-                                filled: true,
-                                fillColor: const Color(0xFFF8FAFB),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: BorderSide(color: Colors.grey.shade300),
-                                ),
-                                enabledBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: BorderSide(color: Colors.grey.shade300),
-                                ),
+                              prefixIcon: const Icon(
+                                Icons.mail_outline_rounded,
+                                color: AppColors.body,
                               ),
                             ),
-
-                            const SizedBox(height: 14),
-
-                            // Nomor Telepon
-                            const Text(
+                            const SizedBox(height: AppSpacing.md),
+                            Text(
                               'Nomor Telepon / WhatsApp',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.textPrimary,
-                              ),
+                              style: AppTypography.bodySmStrong,
                             ),
-                            const SizedBox(height: 6),
-                            TextField(
+                            const SizedBox(height: AppSpacing.xs),
+                            UberTextField(
                               controller: phoneController,
+                              hintText: 'Contoh: 081234567890',
                               keyboardType: TextInputType.phone,
-                              decoration: InputDecoration(
-                                hintText: 'Contoh: 081234567890',
-                                prefixIcon: const Icon(
-                                  Icons.phone_outlined,
-                                  color: AppColors.primary,
-                                ),
-                                filled: true,
-                                fillColor: const Color(0xFFF8FAFB),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: BorderSide(color: Colors.grey.shade300),
-                                ),
-                                enabledBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: BorderSide(color: Colors.grey.shade300),
-                                ),
+                              prefixIcon: const Icon(
+                                Icons.phone_outlined,
+                                color: AppColors.body,
                               ),
                             ),
                           ],
                         ),
                       ),
                     ),
-
-                    const SizedBox(height: 16),
-
-                    // Actions
+                    const SizedBox(height: AppSpacing.lg),
                     Row(
                       children: [
                         Expanded(
-                          child: OutlinedButton(
-                            onPressed: isSaving ? null : () => Navigator.pop(ctx),
-                            style: OutlinedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(vertical: 13),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            child: const Text('Batal'),
+                          child: UberButton.secondary(
+                            label: 'Batal',
+                            onPressed:
+                                isSaving ? null : () => Navigator.pop(ctx),
                           ),
                         ),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: AppSpacing.md),
                         Expanded(
                           flex: 2,
-                          child: ElevatedButton(
-                            onPressed: isSaving
-                                ? null
-                                : () async {
-                                    final newName = nameController.text.trim();
-                                    final newEmail = emailController.text.trim();
-                                    final newPhone = phoneController.text.trim();
+                          child: UberButton.primary(
+                            label: 'Simpan Perubahan',
+                            isLoading: isSaving,
+                            onPressed: () async {
+                              final newName = nameController.text.trim();
+                              final newEmail = emailController.text.trim();
+                              final newPhone = phoneController.text.trim();
 
-                                    if (newName.isEmpty) {
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        const SnackBar(
-                                          content: Text('Nama lengkap tidak boleh kosong.'),
-                                          backgroundColor: AppColors.danger,
-                                        ),
-                                      );
-                                      return;
-                                    }
-
-                                    if (newEmail.isEmpty || !newEmail.contains('@')) {
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        const SnackBar(
-                                          content: Text('Masukkan alamat email yang valid.'),
-                                          backgroundColor: AppColors.danger,
-                                        ),
-                                      );
-                                      return;
-                                    }
-
-                                    setSheetState(() => isSaving = true);
-
-                                    try {
-                                      await ApiService.updateProfile(
-                                        name: newName,
-                                        email: newEmail,
-                                        phone: newPhone.isNotEmpty ? newPhone : null,
-                                      );
-
-                                      if (context.mounted) {
-                                        Navigator.pop(ctx);
-                                        setState(() {});
-                                        ScaffoldMessenger.of(context).showSnackBar(
-                                          const SnackBar(
-                                            content: Text('Profil berhasil diperbarui.'),
-                                            backgroundColor: AppColors.primary,
-                                            behavior: SnackBarBehavior.floating,
-                                          ),
-                                        );
-                                      }
-                                    } catch (e) {
-                                      if (context.mounted) {
-                                        setSheetState(() => isSaving = false);
-                                        ScaffoldMessenger.of(context).showSnackBar(
-                                          SnackBar(
-                                            content: Text('Gagal memperbarui profil: $e'),
-                                            backgroundColor: AppColors.danger,
-                                          ),
-                                        );
-                                      }
-                                    }
-                                  },
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.primary,
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(vertical: 13),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            child: isSaving
-                                ? const SizedBox(
-                                    width: 20,
-                                    height: 20,
-                                    child: CircularProgressIndicator(
-                                      color: Colors.white,
-                                      strokeWidth: 2,
+                              if (newName.isEmpty) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Nama lengkap tidak boleh kosong.',
                                     ),
-                                  )
-                                : const Text(
-                                    'Simpan Perubahan',
-                                    style: TextStyle(fontWeight: FontWeight.bold),
+                                    backgroundColor: AppColors.error,
                                   ),
+                                );
+                                return;
+                              }
+
+                              if (newEmail.isEmpty || !newEmail.contains('@')) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Masukkan alamat email yang valid.',
+                                    ),
+                                    backgroundColor: AppColors.error,
+                                  ),
+                                );
+                                return;
+                              }
+
+                              setSheetState(() => isSaving = true);
+
+                              try {
+                                await ApiService.updateProfile(
+                                  name: newName,
+                                  email: newEmail,
+                                  phone: newPhone.isNotEmpty ? newPhone : null,
+                                );
+
+                                if (context.mounted) {
+                                  Navigator.pop(ctx);
+                                  setState(() {});
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'Profil berhasil diperbarui.',
+                                      ),
+                                      backgroundColor: AppColors.primary,
+                                      behavior: SnackBarBehavior.floating,
+                                    ),
+                                  );
+                                }
+                              } catch (e) {
+                                if (context.mounted) {
+                                  setSheetState(() => isSaving = false);
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        'Gagal memperbarui profil: $e',
+                                      ),
+                                      backgroundColor: AppColors.error,
+                                    ),
+                                  );
+                                }
+                              }
+                            },
                           ),
                         ),
                       ],

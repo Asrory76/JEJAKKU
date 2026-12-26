@@ -1,7 +1,10 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/app_colors.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_typography.dart';
+import '../../../core/widgets/widgets.dart';
 import '../../../models/vehicle_model.dart';
 import '../../../services/api_service.dart';
 import '../../../services/background_alert_service.dart';
@@ -231,18 +234,33 @@ class _ShakeSensitivitySheetContentState
             ? 'G-Force ${_liveImpactG.toStringAsFixed(2)} / ${_thresholdG.toStringAsFixed(2)} G • Miring ${effectiveTilt.toStringAsFixed(1)}° / ${_tiltDeg.toStringAsFixed(0)}°'
             : 'Menunggu data sensor guncangan dari perangkat');
 
+    final Color statusSurfaceColor = !_shakeEnabled
+        ? AppColors.canvasSoft
+        : (isLiveTriggered
+            ? AppColors.warningSoft
+            : (_hasLiveSensor ? AppColors.successSoft : AppColors.canvasSoft));
+    final Color statusBorderColor = !_shakeEnabled
+        ? AppColors.surfacePressed
+        : (isLiveTriggered
+            ? AppColors.warning
+            : (_hasLiveSensor ? AppColors.success : AppColors.surfacePressed));
+    final Color statusAccentColor = !_shakeEnabled
+        ? AppColors.ink
+        : (isLiveTriggered
+            ? AppColors.warning
+            : (_hasLiveSensor ? AppColors.success : AppColors.ink));
+
     return Container(
       constraints: BoxConstraints(
         maxHeight: MediaQuery.sizeOf(context).height * 0.92,
       ),
       decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(AppRadii.xl),
-          topRight: Radius.circular(AppRadii.xl),
+        color: AppColors.canvas,
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppRadius.xl),
         ),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+      padding: const EdgeInsets.all(AppSpacing.xl),
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -253,12 +271,12 @@ class _ShakeSensitivitySheetContentState
                 width: 42,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFD2DCE2),
-                  borderRadius: BorderRadius.circular(10),
+                  color: AppColors.surfacePressed,
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
                 ),
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpacing.md),
             Row(
               children: [
                 Container(
@@ -266,67 +284,48 @@ class _ShakeSensitivitySheetContentState
                   height: 48,
                   decoration: BoxDecoration(
                     color: isLiveTriggered
-                        ? AppColors.dangerLight
-                        : AppColors.warningLight,
-                    borderRadius: BorderRadius.circular(AppRadii.md),
+                        ? AppColors.errorSoft
+                        : AppColors.canvasSoft,
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
                   ),
                   child: Icon(
                     Icons.vibration_rounded,
-                    color:
-                        isLiveTriggered ? AppColors.danger : AppColors.warning,
+                    color: isLiveTriggered ? AppColors.error : AppColors.ink,
                     size: 26,
                   ),
                 ),
-                const SizedBox(width: 14),
-                const Expanded(
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         'Sensitivitas Guncangan & Kemiringan',
-                        style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary,
-                        ),
+                        style: AppTypography.displaySm,
                       ),
+                      const SizedBox(height: 2),
                       Text(
                         'Uji langsung ambang G-Force, sudut miring, dan buzzer GPS',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textSecondary,
-                        ),
+                        style: AppTypography.caption,
                       ),
                     ],
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 14),
-            const Divider(height: 1),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.md),
+            const Divider(height: 1, color: AppColors.surfacePressed),
+            const SizedBox(height: AppSpacing.md),
 
             // Status Uji Sensor Live terhadap Ambang Aktif
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(AppSpacing.md),
               decoration: BoxDecoration(
-                color: !_shakeEnabled
-                    ? AppColors.background
-                    : (isLiveTriggered
-                        ? AppColors.warningLight
-                        : (_hasLiveSensor
-                            ? AppColors.successLight
-                            : AppColors.primaryLight)),
-                borderRadius: BorderRadius.circular(AppRadii.md),
+                color: statusSurfaceColor,
+                borderRadius: BorderRadius.circular(AppRadius.xl),
                 border: Border.all(
-                  color: !_shakeEnabled
-                      ? const Color(0xFFD2DCE2)
-                      : (isLiveTriggered
-                          ? AppColors.warning
-                          : (_hasLiveSensor
-                              ? AppColors.success
-                              : AppColors.primary.withValues(alpha: 0.25))),
+                  color: statusBorderColor,
                   width: isLiveTriggered ? 1.5 : 1.0,
                 ),
               ),
@@ -344,15 +343,9 @@ class _ShakeSensitivitySheetContentState
                                     ? Icons.check_circle_rounded
                                     : Icons.sensors_rounded)),
                         size: 18,
-                        color: !_shakeEnabled
-                            ? AppColors.textSecondary
-                            : (isLiveTriggered
-                                ? AppColors.warning
-                                : (_hasLiveSensor
-                                    ? AppColors.success
-                                    : AppColors.primaryDark)),
+                        color: statusAccentColor,
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: AppSpacing.sm),
                       Expanded(
                         child: Text(
                           !_shakeEnabled
@@ -364,32 +357,24 @@ class _ShakeSensitivitySheetContentState
                                       : 'STATUS SENSOR: SIAGA SERVER')),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w900,
-                            color: !_shakeEnabled
-                                ? AppColors.textSecondary
-                                : (isLiveTriggered
-                                    ? AppColors.warning
-                                    : (_hasLiveSensor
-                                        ? AppColors.success
-                                        : AppColors.primaryDark)),
+                          style: AppTypography.caption.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: statusAccentColor,
                           ),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 5),
+                  const SizedBox(height: AppSpacing.xxs),
                   Text(
                     triggerReason,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
-                      fontFeatures: [FontFeature.tabularFigures()],
+                    style: AppTypography.caption.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.ink,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: AppSpacing.xs),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -398,15 +383,14 @@ class _ShakeSensitivitySheetContentState
                           'Level: $levelName (${_thresholdG.toStringAsFixed(2)} G • ${_tiltDeg.toStringAsFixed(0)}°)',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.primaryDark,
-                            fontFeatures: [FontFeature.tabularFigures()],
+                          style: AppTypography.caption.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.ink,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: AppSpacing.sm),
                       Flexible(
                         child: Text(
                           _hasLiveSensor
@@ -414,11 +398,10 @@ class _ShakeSensitivitySheetContentState
                               : 'Mode Siaga',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textSecondary,
-                            fontFeatures: [FontFeature.tabularFigures()],
+                          style: AppTypography.caption.copyWith(
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.body,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                       ),
@@ -428,52 +411,48 @@ class _ShakeSensitivitySheetContentState
               ),
             ),
 
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.md),
 
             // Saklar Aktif/Nonaktif Notifikasi Luar APK
-            Container(
+            UberCard.softTinted(
               padding: const EdgeInsets.symmetric(
-                horizontal: 14,
-                vertical: 6,
-              ),
-              decoration: BoxDecoration(
-                color: AppColors.background,
-                borderRadius: BorderRadius.circular(AppRadii.md),
-                border: Border.all(
-                  color: AppColors.primary.withValues(alpha: 0.15),
-                ),
+                horizontal: AppSpacing.lg,
+                vertical: AppSpacing.xs,
               ),
               child: Column(
                 children: [
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               'Siaga Notifikasi Luar APK',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.textPrimary,
-                              ),
+                              style: AppTypography.bodySmStrong,
                             ),
-                            SizedBox(height: 2),
+                            const SizedBox(height: 2),
                             Text(
                               'Tampil di Layar Kunci & Pop-up Layar Utama',
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                color: AppColors.textSecondary,
+                              style: AppTypography.caption.copyWith(
+                                height: 1.35,
                               ),
                             ),
                           ],
                         ),
                       ),
+                      const SizedBox(width: AppSpacing.sm),
                       Switch(
                         value: _shakeEnabled,
                         activeTrackColor: AppColors.primary,
+                        activeThumbColor: AppColors.onPrimary,
+                        inactiveTrackColor: AppColors.surfacePressed,
+                        inactiveThumbColor: AppColors.canvas,
+                        trackOutlineColor:
+                            const WidgetStatePropertyAll<Color>(
+                          Colors.transparent,
+                        ),
                         onChanged: (val) async {
                           setState(() => _shakeEnabled = val);
                           BackgroundAlertService.previewThresholds(
@@ -484,36 +463,42 @@ class _ShakeSensitivitySheetContentState
                       ),
                     ],
                   ),
-                  const Divider(height: 8),
+                  const Divider(
+                    height: AppSpacing.sm,
+                    color: AppColors.surfacePressed,
+                  ),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               'Bunyikan Buzzer GPS Saat Guncangan',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.textPrimary,
-                              ),
+                              style: AppTypography.bodySmStrong,
                             ),
-                            SizedBox(height: 2),
+                            const SizedBox(height: 2),
                             Text(
                               'Bunyikan alarm 3x di kendaraan saat ambang terlewati',
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                color: AppColors.textSecondary,
+                              style: AppTypography.caption.copyWith(
+                                height: 1.35,
                               ),
                             ),
                           ],
                         ),
                       ),
+                      const SizedBox(width: AppSpacing.sm),
                       Switch(
                         value: _shakeBuzzerEnabled,
                         activeTrackColor: AppColors.primary,
+                        activeThumbColor: AppColors.onPrimary,
+                        inactiveTrackColor: AppColors.surfacePressed,
+                        inactiveThumbColor: AppColors.canvas,
+                        trackOutlineColor:
+                            const WidgetStatePropertyAll<Color>(
+                          Colors.transparent,
+                        ),
                         onChanged: (val) async {
                           setState(() => _shakeBuzzerEnabled = val);
                           BackgroundAlertService.previewThresholds(
@@ -529,51 +514,36 @@ class _ShakeSensitivitySheetContentState
             ),
 
             if (!_notifGranted) ...[
-              const SizedBox(height: 10),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(44, 44),
-                  ),
-                  onPressed: () async {
-                    await BackgroundAlertService
-                        .requestNotificationPermission();
-                    final refreshed =
-                        await BackgroundAlertService.getSettings();
-                    if (mounted) {
-                      setState(() {
-                        _notifGranted =
-                            refreshed['notificationGranted'] != false;
-                      });
-                    }
-                  },
-                  icon: const Icon(
-                    Icons.notifications_active_outlined,
-                    size: 18,
-                  ),
-                  label: const Text('Izinkan Notifikasi Sistem Android'),
-                ),
+              const SizedBox(height: AppSpacing.md),
+              UberButton.secondary(
+                label: 'Izinkan Notifikasi Sistem Android',
+                icon: Icons.notifications_active_outlined,
+                expanded: true,
+                onPressed: () async {
+                  await BackgroundAlertService.requestNotificationPermission();
+                  final refreshed = await BackgroundAlertService.getSettings();
+                  if (mounted) {
+                    setState(() {
+                      _notifGranted = refreshed['notificationGranted'] != false;
+                    });
+                  }
+                },
               ),
             ],
 
-            const SizedBox(height: 14),
-            const Text(
+            const SizedBox(height: AppSpacing.lg),
+            Text(
               'Pilihan Cepat Sensitivitas',
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
-              ),
+              style: AppTypography.bodySmStrong,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.sm),
 
             for (int row = 0; row < 2; row++) ...[
-              if (row > 0) const SizedBox(height: 8),
+              if (row > 0) const SizedBox(height: AppSpacing.sm),
               Row(
                 children: [
                   for (int col = 0; col < 2; col++) ...[
-                    if (col > 0) const SizedBox(width: 8),
+                    if (col > 0) const SizedBox(width: AppSpacing.sm),
                     Expanded(
                       child: Builder(
                         builder: (_) {
@@ -583,74 +553,68 @@ class _ShakeSensitivitySheetContentState
                           final bool isSelected =
                               (_thresholdG - pG).abs() < 0.025 &&
                                   (_tiltDeg - pTilt).abs() < 1.5;
-                          return InkWell(
-                            borderRadius: BorderRadius.circular(AppRadii.md),
-                            onTap: () async {
-                              setState(() {
-                                _thresholdG = pG;
-                                _tiltDeg = pTilt;
-                              });
-                              BackgroundAlertService.previewThresholds(
-                                shakeThresholdG: pG,
-                                shakeTiltDeg: pTilt,
-                              );
-                              await _applyAndSync(
-                                newG: pG,
-                                newTilt: pTilt,
-                              );
-                            },
-                            child: Container(
-                              constraints: const BoxConstraints(
-                                minHeight: 48,
-                              ),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 8,
-                              ),
-                              decoration: BoxDecoration(
-                                color: isSelected
-                                    ? AppColors.primary
-                                    : AppColors.background,
-                                borderRadius:
-                                    BorderRadius.circular(AppRadii.md),
-                                border: Border.all(
-                                  color: isSelected
-                                      ? AppColors.primary
-                                      : const Color(0xFFD2DCE2),
+                          return Material(
+                            color: isSelected
+                                ? AppColors.primary
+                                : AppColors.canvasSoft,
+                            shape: const StadiumBorder(),
+                            child: InkWell(
+                              customBorder: const StadiumBorder(),
+                              onTap: () async {
+                                setState(() {
+                                  _thresholdG = pG;
+                                  _tiltDeg = pTilt;
+                                });
+                                BackgroundAlertService.previewThresholds(
+                                  shakeThresholdG: pG,
+                                  shakeTiltDeg: pTilt,
+                                );
+                                await _applyAndSync(
+                                  newG: pG,
+                                  newTilt: pTilt,
+                                );
+                              },
+                              child: Container(
+                                constraints: const BoxConstraints(
+                                  minHeight: 48,
                                 ),
-                              ),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text(
-                                    opt['label'] as String,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w800,
-                                      color: isSelected
-                                          ? Colors.white
-                                          : AppColors.textPrimary,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.md,
+                                  vertical: AppSpacing.sm,
+                                ),
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      opt['label'] as String,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTypography.bodySmStrong.copyWith(
+                                        fontSize: 13,
+                                        height: 1.2,
+                                        color: isSelected
+                                            ? AppColors.onPrimary
+                                            : AppColors.ink,
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    opt['sub'] as String,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                      color: isSelected
-                                          ? Colors.white
-                                          : AppColors.textSecondary,
-                                      fontFeatures: const [
-                                        FontFeature.tabularFigures(),
-                                      ],
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      opt['sub'] as String,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTypography.caption.copyWith(
+                                        height: 1.2,
+                                        fontWeight: FontWeight.w500,
+                                        color: isSelected
+                                            ? AppColors.onPrimary
+                                            : AppColors.body,
+                                        fontFeatures: const [
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
                             ),
                           );
@@ -662,48 +626,51 @@ class _ShakeSensitivitySheetContentState
               ),
             ],
 
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpacing.lg),
 
             // Slider Kustom G-Force
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Flexible(
+                Flexible(
                   child: Text(
                     'Ambang Guncangan (G-Force)',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
-                    ),
+                    style: AppTypography.bodySmStrong,
                   ),
                 ),
-                const SizedBox(width: 8),
-                Text(
-                  '${_thresholdG.toStringAsFixed(2)} G',
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.primaryDark,
-                    fontFeatures: [FontFeature.tabularFigures()],
+                const SizedBox(width: AppSpacing.sm),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.sm,
+                    vertical: AppSpacing.xxs,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.canvasSoft,
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                  ),
+                  child: Text(
+                    '${_thresholdG.toStringAsFixed(2)} G',
+                    style: AppTypography.bodySmStrong.copyWith(
+                      color: AppColors.ink,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 2),
-            const Text(
+            const SizedBox(height: AppSpacing.xxs),
+            Text(
               'Makin kecil angka G, makin peka terhadap ketukan atau getaran (diam normal sekitar 1.00 sampai 1.06 G).',
-              style: TextStyle(
-                fontSize: 11,
-                color: AppColors.textSecondary,
-              ),
+              style: AppTypography.caption.copyWith(height: 1.35),
             ),
             SliderTheme(
               data: SliderTheme.of(context).copyWith(
                 activeTrackColor: AppColors.primary,
-                thumbColor: AppColors.primaryDark,
+                inactiveTrackColor: AppColors.canvasSoft,
+                thumbColor: AppColors.primary,
+                overlayColor: AppColors.primary.withValues(alpha: 0.12),
                 overlayShape:
                     const RoundSliderOverlayShape(overlayRadius: 22),
               ),
@@ -731,42 +698,45 @@ class _ShakeSensitivitySheetContentState
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Flexible(
+                Flexible(
                   child: Text(
                     'Ambang Perubahan Sudut Miring',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
-                    ),
+                    style: AppTypography.bodySmStrong,
                   ),
                 ),
-                const SizedBox(width: 8),
-                Text(
-                  '${_tiltDeg.toStringAsFixed(0)}°',
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.primaryDark,
-                    fontFeatures: [FontFeature.tabularFigures()],
+                const SizedBox(width: AppSpacing.sm),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.sm,
+                    vertical: AppSpacing.xxs,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.canvasSoft,
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                  ),
+                  child: Text(
+                    '${_tiltDeg.toStringAsFixed(0)}°',
+                    style: AppTypography.bodySmStrong.copyWith(
+                      color: AppColors.ink,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 2),
+            const SizedBox(height: AppSpacing.xxs),
             Text(
               'Memicu peringatan saat kemiringan berubah >= ${_tiltDeg.toStringAsFixed(0)}° dari titik nol parkir (${_zeroTiltDeg.toStringAsFixed(1)}°).',
-              style: const TextStyle(
-                fontSize: 11,
-                color: AppColors.textSecondary,
-              ),
+              style: AppTypography.caption.copyWith(height: 1.35),
             ),
             SliderTheme(
               data: SliderTheme.of(context).copyWith(
                 activeTrackColor: AppColors.primary,
-                thumbColor: AppColors.primaryDark,
+                inactiveTrackColor: AppColors.canvasSoft,
+                thumbColor: AppColors.primary,
+                overlayColor: AppColors.primary.withValues(alpha: 0.12),
                 overlayShape:
                     const RoundSliderOverlayShape(overlayRadius: 22),
               ),
@@ -796,15 +766,17 @@ class _ShakeSensitivitySheetContentState
                 Expanded(
                   child: OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.primaryDark,
-                      side: const BorderSide(color: AppColors.primary),
-                      minimumSize: const Size(44, 44),
+                      backgroundColor: AppColors.canvas,
+                      foregroundColor: AppColors.ink,
+                      side: const BorderSide(color: AppColors.surfacePressed),
+                      minimumSize: const Size(0, 44),
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 10,
+                        horizontal: AppSpacing.md,
+                        vertical: AppSpacing.sm,
                       ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadii.md),
+                      shape: const StadiumBorder(),
+                      textStyle: AppTypography.caption.copyWith(
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     onPressed: () async {
@@ -837,26 +809,24 @@ class _ShakeSensitivitySheetContentState
                           : 'Kalibrasi Sudut Diam (0°)',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.bold,
-                      ),
                     ),
                   ),
                 ),
                 if (_zeroTiltDeg >= 0.1) ...[
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpacing.sm),
                   OutlinedButton(
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.textSecondary,
-                      side: const BorderSide(color: Color(0xFFD2DCE2)),
-                      minimumSize: const Size(44, 44),
+                      backgroundColor: AppColors.canvas,
+                      foregroundColor: AppColors.ink,
+                      side: const BorderSide(color: AppColors.surfacePressed),
+                      minimumSize: const Size(0, 44),
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
+                        horizontal: AppSpacing.md,
+                        vertical: AppSpacing.sm,
                       ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadii.md),
+                      shape: const StadiumBorder(),
+                      textStyle: AppTypography.caption.copyWith(
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     onPressed: () async {
@@ -866,19 +836,13 @@ class _ShakeSensitivitySheetContentState
                       );
                       await _applyAndSync(newZeroTilt: 0.0);
                     },
-                    child: const Text(
-                      'Reset 0°',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
+                    child: const Text('Reset 0°'),
                   ),
                 ],
               ],
             ),
 
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpacing.md),
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(
@@ -914,48 +878,41 @@ class _ShakeSensitivitySheetContentState
                   'Tes Notif Layar Kunci & Utama (5 Detik)',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontWeight: FontWeight.bold),
                 ),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.warning,
                   side: const BorderSide(color: AppColors.warning),
-                  minimumSize: const Size(44, 46),
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppRadii.md),
+                  minimumSize: const Size(double.infinity, 48),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: AppSpacing.md,
                   ),
+                  shape: const StadiumBorder(),
+                  textStyle: AppTypography.buttonMd.copyWith(fontSize: 14),
                 ),
               ),
             ),
-            const SizedBox(height: 10),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  minimumSize: const Size(44, 46),
-                ),
-                onPressed: () async {
-                  await _applyAndSync();
-                  if (context.mounted) Navigator.pop(context);
-                  if (widget.parentContext.mounted) {
-                    ScaffoldMessenger.of(widget.parentContext)
-                      ..hideCurrentSnackBar()
-                      ..showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            'Sensitivitas guncangan disimpan: $levelName (${_thresholdG.toStringAsFixed(2)} G • ${_tiltDeg.toStringAsFixed(0)}°)',
-                          ),
-                          backgroundColor: AppColors.primary,
-                          behavior: SnackBarBehavior.floating,
+            const SizedBox(height: AppSpacing.md),
+            UberButton.primary(
+              label: 'Selesai',
+              expanded: true,
+              onPressed: () async {
+                await _applyAndSync();
+                if (context.mounted) Navigator.pop(context);
+                if (widget.parentContext.mounted) {
+                  ScaffoldMessenger.of(widget.parentContext)
+                    ..hideCurrentSnackBar()
+                    ..showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          'Sensitivitas guncangan disimpan: $levelName (${_thresholdG.toStringAsFixed(2)} G • ${_tiltDeg.toStringAsFixed(0)}°)',
                         ),
-                      );
-                  }
-                },
-                child: const Text(
-                  'Selesai',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-              ),
+                        backgroundColor: AppColors.primary,
+                        behavior: SnackBarBehavior.floating,
+                      ),
+                    );
+                }
+              },
             ),
           ],
         ),

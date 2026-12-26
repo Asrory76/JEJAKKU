@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/app_colors.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_typography.dart';
+import '../../../core/widgets/widgets.dart';
 import '../../../models/vehicle_model.dart';
 import '../../../services/api_service.dart';
 
@@ -38,29 +41,32 @@ class HomeHeader extends StatelessWidget {
   }
 
   Color get _statusDotColor {
-    if (selectedIndex != 0) return AppColors.success;
+    if (selectedIndex != 0) return AppColors.primaryBright;
     final v = vehicle;
-    if (v == null) return Colors.white54;
-    if (v.crashAlert) return AppColors.danger;
-    if (v.isGpsFix) return AppColors.success;
+    if (v == null) return AppColors.mute;
+    if (v.crashAlert) return AppColors.error;
+    if (v.isGpsFix) return AppColors.primaryBright;
     if (v.isGpsOnline) return AppColors.warning;
-    return AppColors.danger;
+    return AppColors.error;
   }
 
   void _showNotificationSheet(BuildContext context) {
-    showModalBottomSheet(
+    showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) {
         return Container(
           decoration: const BoxDecoration(
-            color: Colors.white,
+            color: AppColors.canvas,
             borderRadius: BorderRadius.only(
-              topLeft: Radius.circular(24),
-              topRight: Radius.circular(24),
+              topLeft: Radius.circular(AppRadius.xl),
+              topRight: Radius.circular(AppRadius.xl),
             ),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 22),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.xl,
+            vertical: AppSpacing.xxl,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -70,68 +76,65 @@ class HomeHeader extends StatelessWidget {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
-                    borderRadius: BorderRadius.circular(10),
+                    color: AppColors.surfacePressed,
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
                   ),
                 ),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: AppSpacing.lg),
               Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(10),
+                    padding: const EdgeInsets.all(AppSpacing.md),
                     decoration: BoxDecoration(
-                      color: AppColors.primaryLight,
-                      borderRadius: BorderRadius.circular(12),
+                      color: AppColors.canvasSoft,
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
                     ),
                     child: const Icon(
                       Icons.notifications_active_rounded,
-                      color: AppColors.primary,
+                      color: AppColors.ink,
                       size: 24,
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  const Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Pemberitahuan Sistem',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary,
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Pemberitahuan Sistem',
+                          style: AppTypography.displaySm,
                         ),
-                      ),
-                      Text(
-                        'Status telemetri & jaringan GPS',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textSecondary,
+                        Text(
+                          'Status telemetri & jaringan GPS',
+                          style: AppTypography.caption,
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ],
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: AppSpacing.lg),
               const Divider(height: 1),
-              const SizedBox(height: 14),
+              const SizedBox(height: AppSpacing.md),
               if (vehicle?.crashAlert == true) ...[
                 _buildNotificationItem(
                   icon: Icons.warning_amber_rounded,
-                  iconColor: AppColors.danger,
+                  iconColor: AppColors.error,
+                  iconBgColor: AppColors.errorSoft,
                   title: 'KECELAKAAN TERDETEKSI!',
                   description:
                       '${vehicle!.name}: G-Force ${vehicle!.impactG.toStringAsFixed(2)} G • Sudut Miring ${vehicle!.tiltDeg.toStringAsFixed(1)}°',
                   time: 'DARURAT',
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.md),
               ],
               _buildNotificationItem(
                 icon: ApiService.useLocalDatabase
                     ? Icons.phone_android_rounded
                     : Icons.cloud_done_rounded,
-                iconColor: AppColors.success,
+                iconColor: AppColors.primaryDark,
+                iconBgColor: AppColors.primaryLight,
                 title: ApiService.useLocalDatabase
                     ? 'Database Lokal HP Aktif'
                     : 'Backend API Tersambung',
@@ -140,10 +143,11 @@ class HomeHeader extends StatelessWidget {
                     : 'Aplikasi terhubung ke server: ${ApiService.baseUrl}',
                 time: 'Aktif',
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.md),
               _buildNotificationItem(
                 icon: Icons.storage_rounded,
-                iconColor: AppColors.primary,
+                iconColor: AppColors.ink,
+                iconBgColor: AppColors.canvasSoft,
                 title: ApiService.useLocalDatabase
                     ? 'Penyimpanan In-App Siap'
                     : 'Basis Data Cloud Siap',
@@ -152,35 +156,21 @@ class HomeHeader extends StatelessWidget {
                     : 'Data armada, telemetri, dan riwayat lokasi tersimpan di server cloud.',
                 time: 'Aktif',
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.md),
               _buildNotificationItem(
                 icon: Icons.account_circle_rounded,
-                iconColor: AppColors.primaryDark,
+                iconColor: AppColors.ink,
+                iconBgColor: AppColors.canvasSoft,
                 title: 'Sesi Pengguna',
                 description:
                     'Masuk sebagai: ${ApiService.currentUser?['name'] ?? ApiService.currentUser?['username'] ?? 'Pengguna'}',
                 time: 'Sesi Aktif',
               ),
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                child: TextButton(
-                  onPressed: () => Navigator.pop(ctx),
-                  style: TextButton.styleFrom(
-                    backgroundColor: AppColors.primaryLight,
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: const Text(
-                    'Tutup Pemberitahuan',
-                    style: TextStyle(
-                      color: AppColors.primary,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
+              const SizedBox(height: AppSpacing.xl),
+              UberButton.subtle(
+                label: 'Tutup Pemberitahuan',
+                expanded: true,
+                onPressed: () => Navigator.pop(ctx),
               ),
             ],
           ),
@@ -192,6 +182,7 @@ class HomeHeader extends StatelessWidget {
   Widget _buildNotificationItem({
     required IconData icon,
     required Color iconColor,
+    required Color iconBgColor,
     required String title,
     required String description,
     required String time,
@@ -203,12 +194,12 @@ class HomeHeader extends StatelessWidget {
           width: 36,
           height: 36,
           decoration: BoxDecoration(
-            color: iconColor.withValues(alpha: 0.12),
+            color: iconBgColor,
             shape: BoxShape.circle,
           ),
           child: Icon(icon, color: iconColor, size: 20),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: AppSpacing.md),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -216,32 +207,24 @@ class HomeHeader extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
+                  Flexible(
+                    child: Text(
+                      title,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.bodySmStrong,
                     ),
                   ),
+                  const SizedBox(width: AppSpacing.sm),
                   Text(
                     time,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: AppColors.textMuted,
+                    style: AppTypography.caption.copyWith(
+                      color: AppColors.mute,
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 3),
-              Text(
-                description,
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: AppColors.textSecondary,
-                  height: 1.3,
-                ),
-              ),
+              const SizedBox(height: AppSpacing.xxs),
+              Text(description, style: AppTypography.caption),
             ],
           ),
         ),
@@ -254,101 +237,78 @@ class HomeHeader extends StatelessWidget {
     final user = ApiService.currentUser;
     final String initial =
         (user?['name'] != null && user!['name'].toString().isNotEmpty)
-        ? user['name'].toString().substring(0, 1).toUpperCase()
-        : (user?['username'] != null && user!['username'].toString().isNotEmpty)
-        ? user['username'].toString().substring(0, 1).toUpperCase()
-        : 'U';
+            ? user['name'].toString().substring(0, 1).toUpperCase()
+            : (user?['username'] != null &&
+                    user!['username'].toString().isNotEmpty)
+                ? user['username'].toString().substring(0, 1).toUpperCase()
+                : 'U';
 
     return Container(
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [
-            AppColors.headerDark,
-            AppColors.primaryDark,
-            AppColors.primary,
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+      decoration: const BoxDecoration(
+        color: AppColors.primary,
+        borderRadius: BorderRadius.only(
+          bottomLeft: Radius.circular(AppRadius.xl),
+          bottomRight: Radius.circular(AppRadius.xl),
         ),
-        borderRadius: const BorderRadius.only(
-          bottomLeft: Radius.circular(AppRadii.xl),
-          bottomRight: Radius.circular(AppRadii.xl),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
       ),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 960),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.md,
+            ),
             child: Row(
               children: [
                 Container(
-                  width: 48,
-                  height: 48,
+                  width: 44,
+                  height: 44,
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(AppRadii.md),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.18),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
                   ),
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(AppRadii.md),
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
                     child: Image.asset(
                       'assets/images/logo.png',
                       fit: BoxFit.cover,
                     ),
                   ),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Text(
+                      Text(
                         'JEJAKKU',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 20,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 0.4,
+                        style: AppTypography.displaySm.copyWith(
+                          color: AppColors.onDark,
                         ),
                       ),
-                      const SizedBox(height: 3),
+                      const SizedBox(height: AppSpacing.xxs),
                       Row(
                         children: [
                           Container(
-                            width: 9,
-                            height: 9,
+                            width: 8,
+                            height: 8,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               color: _statusDotColor,
                               border: Border.all(
-                                color: Colors.white,
+                                color: AppColors.onDark,
                                 width: 1.5,
                               ),
                             ),
                           ),
-                          const SizedBox(width: 6),
+                          const SizedBox(width: AppSpacing.xs),
                           Flexible(
                             child: Text(
                               _subtitleText,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w600,
+                              style: AppTypography.caption.copyWith(
+                                color: AppColors.onDark,
                               ),
                             ),
                           ),
@@ -360,50 +320,50 @@ class HomeHeader extends StatelessWidget {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    _buildGlassIconButton(
+                    _buildHeaderIconButton(
                       icon: isLoading
                           ? const SizedBox(
                               width: 18,
                               height: 18,
                               child: CircularProgressIndicator(
-                                color: Colors.white,
+                                color: AppColors.onDark,
                                 strokeWidth: 2,
                               ),
                             )
                           : const Icon(
                               Icons.sync_rounded,
-                              color: Colors.white,
+                              color: AppColors.onDark,
                               size: 20,
                             ),
                       tooltip: 'Sinkronisasi Server',
                       onTap: isLoading ? null : onRefresh,
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: AppSpacing.sm),
                     Stack(
                       children: [
-                        _buildGlassIconButton(
+                        _buildHeaderIconButton(
                           icon: const Icon(
                             Icons.notifications_none_rounded,
-                            color: Colors.white,
+                            color: AppColors.onDark,
                             size: 20,
                           ),
                           tooltip: 'Pemberitahuan Sistem',
                           onTap: () => _showNotificationSheet(context),
                         ),
                         Positioned(
-                          right: 4,
-                          top: 4,
+                          right: 6,
+                          top: 6,
                           child: Container(
                             width: 9,
                             height: 9,
                             decoration: BoxDecoration(
                               color: (vehicle?.crashAlert == true ||
                                       vehicle?.theftAlert == true)
-                                  ? AppColors.danger
+                                  ? AppColors.error
                                   : AppColors.warning,
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: Colors.white,
+                                color: AppColors.onDark,
                                 width: 1.5,
                               ),
                             ),
@@ -411,28 +371,22 @@ class HomeHeader extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: AppSpacing.sm),
                     InkWell(
                       onTap: onProfileTap,
-                      borderRadius: BorderRadius.circular(22),
+                      customBorder: const CircleBorder(),
                       child: Container(
                         width: 44,
                         height: 44,
-                        decoration: BoxDecoration(
+                        decoration: const BoxDecoration(
                           shape: BoxShape.circle,
-                          color: Colors.white,
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.85),
-                            width: 1.5,
-                          ),
+                          color: AppColors.canvas,
                         ),
                         child: Center(
                           child: Text(
                             initial,
-                            style: const TextStyle(
-                              color: AppColors.primaryDark,
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
+                            style: AppTypography.bodyMdStrong.copyWith(
+                              color: AppColors.ink,
                             ),
                           ),
                         ),
@@ -448,7 +402,7 @@ class HomeHeader extends StatelessWidget {
     );
   }
 
-  Widget _buildGlassIconButton({
+  Widget _buildHeaderIconButton({
     required Widget icon,
     required String tooltip,
     required VoidCallback? onTap,
@@ -456,21 +410,15 @@ class HomeHeader extends StatelessWidget {
     return Tooltip(
       message: tooltip,
       child: Material(
-        color: Colors.transparent,
+        color: AppColors.primaryDark,
+        shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(14),
-          child: Container(
+          customBorder: const CircleBorder(),
+          child: SizedBox(
             width: 44,
             height: 44,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.25),
-                width: 1,
-              ),
-            ),
             child: Center(child: icon),
           ),
         ),

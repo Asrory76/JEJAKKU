@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
-import '../../../core/constants/app_colors.dart';
+
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_typography.dart';
+import '../../../core/widgets/widgets.dart';
 import '../../../models/vehicle_model.dart';
 
 class SearchContent extends StatefulWidget {
@@ -78,135 +82,95 @@ class _SearchContentState extends State<SearchContent> {
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Cari',
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-              color: AppColors.textPrimary,
-            ),
-          ),
-
-          const SizedBox(height: 5),
-
-          const Text(
+          Text('Cari', style: AppTypography.displayMd),
+          const SizedBox(height: AppSpacing.xxs),
+          Text(
             'Cari kendaraan atau lokasi yang ingin kamu pantau.',
-            style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+            style: AppTypography.bodySm,
           ),
-
-          const SizedBox(height: 20),
-
-          TextField(
+          const SizedBox(height: AppSpacing.xl),
+          UberTextField(
             controller: _searchController,
+            hintText: 'Cari nama kendaraan atau nomor pelat...',
             onChanged: (value) {
               setState(() {
                 _query = value;
               });
             },
-            decoration: InputDecoration(
-              hintText: 'Cari nama kendaraan atau nomor pelat...',
-              prefixIcon: const Icon(
-                Icons.search_rounded,
-                color: AppColors.primary,
-              ),
-              suffixIcon: IconButton(
-                onPressed: () {
-                  _searchController.clear();
-                  setState(() {
-                    _query = '';
-                  });
-                },
-                tooltip: 'Bersihkan pencarian',
-                icon: const Icon(Icons.clear_rounded, color: AppColors.primary),
-              ),
-              filled: true,
-              fillColor: Colors.white,
-              contentPadding: const EdgeInsets.symmetric(vertical: 16),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppRadii.lg),
-                borderSide: BorderSide.none,
-              ),
+            prefixIcon: const Icon(
+              Icons.search_rounded,
+              color: AppColors.primaryDark,
+            ),
+            suffixIcon: IconButton(
+              onPressed: () {
+                _searchController.clear();
+                setState(() {
+                  _query = '';
+                });
+              },
+              tooltip: 'Bersihkan pencarian',
+              icon: const Icon(Icons.clear_rounded, color: AppColors.body),
             ),
           ),
-
-          const SizedBox(height: 20),
-
+          const SizedBox(height: AppSpacing.xl),
           SizedBox(
             height: 46,
             child: ListView(
               scrollDirection: Axis.horizontal,
               children: [
-                _filterButton(
+                UberChip(
                   icon: Icons.grid_view_rounded,
-                  title: 'Semua',
-                  active: _selectedFilter == 'Semua',
+                  label: 'Semua',
+                  selected: _selectedFilter == 'Semua',
                   onTap: () => setState(() => _selectedFilter = 'Semua'),
                 ),
-                const SizedBox(width: 10),
-                _filterButton(
+                const SizedBox(width: AppSpacing.sm),
+                UberChip(
                   icon: Icons.two_wheeler_rounded,
-                  title: 'Motor',
-                  active: _selectedFilter == 'Motor',
+                  label: 'Motor',
+                  selected: _selectedFilter == 'Motor',
                   onTap: () => setState(() => _selectedFilter = 'Motor'),
                 ),
-                const SizedBox(width: 10),
-                _filterButton(
+                const SizedBox(width: AppSpacing.sm),
+                UberChip(
                   icon: Icons.directions_car_rounded,
-                  title: 'Mobil',
-                  active: _selectedFilter == 'Mobil',
+                  label: 'Mobil',
+                  selected: _selectedFilter == 'Mobil',
                   onTap: () => setState(() => _selectedFilter = 'Mobil'),
                 ),
               ],
             ),
           ),
-
-          const SizedBox(height: 25),
-
-          const Text(
-            'Kendaraan Saya',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: AppColors.textPrimary,
-            ),
-          ),
-
-          const SizedBox(height: 12),
-
+          const SizedBox(height: AppSpacing.xxl),
+          Text('Kendaraan Saya', style: AppTypography.displaySm),
+          const SizedBox(height: AppSpacing.md),
           if (_filteredVehicles.isEmpty)
-            Container(
+            UberCard.softTinted(
               width: double.infinity,
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: const Column(
+              child: Column(
                 children: [
-                  Icon(
+                  const Icon(
                     Icons.search_off_rounded,
                     size: 40,
-                    color: AppColors.textMuted,
+                    color: AppColors.mute,
                   ),
-                  SizedBox(height: 10),
+                  const SizedBox(height: AppSpacing.sm),
                   Text(
                     'Kendaraan tidak ditemukan',
-                    style: TextStyle(
-                      color: AppColors.textSecondary,
-                      fontWeight: FontWeight.w600,
+                    style: AppTypography.bodySmStrong.copyWith(
+                      color: AppColors.body,
                     ),
                   ),
                 ],
               ),
             ),
-
           ..._filteredVehicles.map(
             (vehicle) => Padding(
-              padding: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.only(bottom: AppSpacing.md),
               child: _vehicleCard(
                 icon: vehicle.isMotor
                     ? Icons.two_wheeler_rounded
@@ -215,10 +179,10 @@ class _SearchContentState extends State<SearchContent> {
                 plate: vehicle.plate,
                 status: vehicle.statusLabel,
                 statusColor: vehicle.isGpsFix
-                    ? AppColors.success
+                    ? AppColors.primaryBright
                     : (vehicle.isGpsOnline
                         ? AppColors.warning
-                        : AppColors.danger),
+                        : AppColors.error),
                 satellites: vehicle.satellites,
                 odometerKm: vehicle.odometerKm,
                 isSelected: vehicle.id != null &&
@@ -227,33 +191,19 @@ class _SearchContentState extends State<SearchContent> {
               ),
             ),
           ),
-
-          const SizedBox(height: 25),
-
-          const Text(
-            'Titik Lokasi Cepat',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: AppColors.textPrimary,
-            ),
-          ),
-
-          const SizedBox(height: 12),
-
-          Container(
+          const SizedBox(height: AppSpacing.xxl),
+          Text('Titik Lokasi Cepat', style: AppTypography.displaySm),
+          const SizedBox(height: AppSpacing.md),
+          UberCard.softTinted(
             width: double.infinity,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(AppRadii.lg),
-            ),
+            padding: const EdgeInsets.all(AppSpacing.lg),
             child: Column(
               children: [
                 _favoriteLocation(
                   icon: Icons.home_rounded,
                   title: 'Pusat Kota Yogyakarta',
-                  location: 'Tugu Yogyakarta (-7.7829, 110.3671) • Buka di Peta',
+                  location:
+                      'Tugu Yogyakarta (-7.7829, 110.3671) • Buka di Peta',
                   onTap: () => _openFavoriteOnMap(
                     label: 'Tugu Yogyakarta',
                     lat: -7.782889,
@@ -275,49 +225,8 @@ class _SearchContentState extends State<SearchContent> {
               ],
             ),
           ),
-
-          const SizedBox(height: 30),
+          const SizedBox(height: AppSpacing.xxxl),
         ],
-      ),
-    );
-  }
-
-  Widget _filterButton({
-    required IconData icon,
-    required String title,
-    required bool active,
-    required VoidCallback onTap,
-  }) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
-          decoration: BoxDecoration(
-            color: active ? AppColors.primary : Colors.white,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Row(
-            children: [
-              Icon(
-                icon,
-                size: 18,
-                color: active ? Colors.white : AppColors.primary,
-              ),
-              const SizedBox(width: 7),
-              Text(
-                title,
-                style: TextStyle(
-                  color: active ? Colors.white : AppColors.textPrimary,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13,
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
@@ -333,116 +242,101 @@ class _SearchContentState extends State<SearchContent> {
     bool isSelected = false,
     required VoidCallback onTap,
   }) {
-    return InkWell(
+    return UberCard.flat(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      border: Border.all(
+        color: isSelected ? AppColors.primary : AppColors.surfacePressed,
+        width: isSelected ? 1.5 : 1,
+      ),
       onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: isSelected
-              ? Border.all(color: AppColors.primary, width: 1.5)
-              : null,
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 52,
-              height: 52,
-              decoration: BoxDecoration(
-                color: isSelected ? AppColors.primary : AppColors.primaryLight,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Icon(
-                icon,
-                color: isSelected ? Colors.white : AppColors.primary,
-                size: 29,
-              ),
+      child: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: isSelected ? AppColors.primary : AppColors.primaryLight,
+              borderRadius: BorderRadius.circular(AppRadius.lg),
             ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          name,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimary,
-                          ),
+            child: Icon(
+              icon,
+              color: isSelected ? AppColors.onPrimary : AppColors.primaryDark,
+              size: 26,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        name,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.bodyMdStrong,
+                      ),
+                    ),
+                    if (isSelected) ...[
+                      const SizedBox(width: AppSpacing.xs),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.sm,
+                          vertical: 2,
                         ),
-                      ),
-                      if (isSelected) ...[
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.primary,
-                            borderRadius: BorderRadius.circular(AppRadii.sm),
-                          ),
-                          child: const Text(
-                            'Aktif',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryLight,
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
                         ),
-                      ],
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    plate,
-                    style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
-                  ),
-                  const SizedBox(height: 5),
-                  Row(
-                    children: [
-                      Icon(Icons.circle, size: 8, color: statusColor),
-                      const SizedBox(width: 5),
-                      Text(
-                        status,
-                        style: TextStyle(fontSize: 11, color: statusColor),
-                      ),
-                      const SizedBox(width: 10),
-                      Icon(
-                        Icons.satellite_alt_rounded,
-                        size: 12,
-                        color: statusColor,
-                      ),
-                      const SizedBox(width: 3),
-                      Flexible(
                         child: Text(
-                          '$satellites SAT • ${odometerKm.toStringAsFixed(1)} km',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: AppColors.textSecondary,
-                            fontWeight: FontWeight.w600,
+                          'Aktif',
+                          style: AppTypography.caption.copyWith(
+                            color: AppColors.primaryDark,
+                            fontWeight: FontWeight.w500,
+                            height: 1.2,
                           ),
                         ),
                       ),
                     ],
-                  ),
-                ],
-              ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.xxs),
+                Text(plate, style: AppTypography.caption),
+                const SizedBox(height: AppSpacing.xxs),
+                Row(
+                  children: [
+                    Icon(Icons.circle, size: 8, color: statusColor),
+                    const SizedBox(width: AppSpacing.xs),
+                    Text(
+                      status,
+                      style: AppTypography.caption.copyWith(color: statusColor),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Icon(
+                      Icons.satellite_alt_rounded,
+                      size: 12,
+                      color: statusColor,
+                    ),
+                    const SizedBox(width: AppSpacing.xxs),
+                    Flexible(
+                      child: Text(
+                        '$satellites SAT • ${odometerKm.toStringAsFixed(1)} km',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.caption.copyWith(
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
-            const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
-          ],
-        ),
+          ),
+          const Icon(Icons.chevron_right_rounded, color: AppColors.mute),
+        ],
       ),
     );
   }
@@ -455,38 +349,31 @@ class _SearchContentState extends State<SearchContent> {
   }) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        padding: const EdgeInsets.symmetric(
+          vertical: AppSpacing.sm,
+          horizontal: AppSpacing.xxs,
+        ),
         child: Row(
           children: [
             Container(
-              width: 45,
-              height: 45,
+              width: 44,
+              height: 44,
               decoration: BoxDecoration(
                 color: AppColors.primaryLight,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppRadius.lg),
               ),
-              child: Icon(icon, color: AppColors.primary),
+              child: Icon(icon, color: AppColors.primaryDark),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    location,
-                    style: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
-                  ),
+                  Text(title, style: AppTypography.bodySmStrong),
+                  const SizedBox(height: AppSpacing.xxs),
+                  Text(location, style: AppTypography.caption),
                 ],
               ),
             ),

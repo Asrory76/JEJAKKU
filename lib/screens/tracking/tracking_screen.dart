@@ -4,7 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
-import '../../core/constants/app_colors.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_shadows.dart';
+import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_typography.dart';
 import '../../models/vehicle_model.dart';
 import '../../services/api_service.dart';
 import '../../services/background_alert_service.dart';
@@ -24,6 +27,7 @@ class _TrackingPageState extends State<TrackingPage>
     with SingleTickerProviderStateMixin {
   static const LatLng jogjaDefault = LatLng(-7.743462, 110.354662);
   static const double _defaultLiveZoom = 17.5;
+  static const Color _mapRouteColor = AppColors.primary;
 
   late final MapController _mapController;
   late final AnimationController _markerAnimController;
@@ -304,22 +308,24 @@ class _TrackingPageState extends State<TrackingPage>
       context: context,
       barrierDismissible: true,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        title: const Row(
+        backgroundColor: AppColors.canvas,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.xl),
+        ),
+        title: Row(
           children: [
-            Icon(
+            const Icon(
               Icons.warning_amber_rounded,
-              color: AppColors.danger,
-              size: 28,
+              color: AppColors.error,
+              size: 26,
             ),
-            SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: Text(
                 'KECELAKAAN TERDETEKSI!',
-                style: TextStyle(
-                  color: AppColors.danger,
-                  fontWeight: FontWeight.w900,
-                  fontSize: 16,
+                style: AppTypography.bodyMdStrong.copyWith(
+                  color: AppColors.error,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
@@ -331,39 +337,35 @@ class _TrackingPageState extends State<TrackingPage>
           children: [
             Text(
               'Sensor benturan pada ${widget.vehicle.name} (${widget.vehicle.plate}) mendeteksi benturan keras atau kendaraan jatuh.',
-              style: const TextStyle(
-                fontSize: 13,
-                color: AppColors.textPrimary,
-              ),
+              style: AppTypography.bodySm.copyWith(color: AppColors.ink),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.md),
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(AppSpacing.md),
               decoration: BoxDecoration(
-                color: const Color(0xFFFDECEC),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.danger),
+                color: AppColors.errorSoft,
+                borderRadius: BorderRadius.circular(AppRadius.lg),
+                border: Border.all(color: AppColors.error),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
                   Column(
                     children: [
-                      const Text(
+                      Text(
                         'G-Force',
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: AppColors.textSecondary,
+                        style: AppTypography.caption.copyWith(
+                          color: AppColors.body,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                       Text(
                         '${impactG.toStringAsFixed(2)} G',
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w900,
-                          color: AppColors.danger,
+                        style: AppTypography.bodyLg.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.error,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                     ],
@@ -371,24 +373,23 @@ class _TrackingPageState extends State<TrackingPage>
                   Container(
                     width: 1,
                     height: 32,
-                    color: const Color(0xFFF5B7B1),
+                    color: AppColors.error.withValues(alpha: 0.3),
                   ),
                   Column(
                     children: [
-                      const Text(
+                      Text(
                         'Sudut Miring',
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: AppColors.textSecondary,
+                        style: AppTypography.caption.copyWith(
+                          color: AppColors.body,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                       Text(
                         '${tiltDeg.toStringAsFixed(1)}°',
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w900,
-                          color: AppColors.danger,
+                        style: AppTypography.bodyLg.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.error,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                     ],
@@ -396,25 +397,28 @@ class _TrackingPageState extends State<TrackingPage>
                 ],
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpacing.sm),
             Text(
               'Lokasi terakhir: $_currentAddress',
-              style: const TextStyle(
-                fontSize: 11.5,
-                color: AppColors.textSecondary,
-              ),
+              style: AppTypography.caption.copyWith(color: AppColors.body),
             ),
           ],
         ),
         actions: [
           TextButton(
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.ink,
+              shape: const StadiumBorder(),
+            ),
             onPressed: () => Navigator.pop(ctx),
             child: const Text('Tutup'),
           ),
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.danger,
-              foregroundColor: Colors.white,
+              backgroundColor: AppColors.error,
+              foregroundColor: AppColors.onPrimary,
+              elevation: 0,
+              shape: const StadiumBorder(),
             ),
             icon: const Icon(Icons.volume_off_rounded, size: 16),
             label: const Text('Matikan Sirene'),
@@ -437,22 +441,24 @@ class _TrackingPageState extends State<TrackingPage>
       context: context,
       barrierDismissible: true,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        title: const Row(
+        backgroundColor: AppColors.canvas,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.xl),
+        ),
+        title: Row(
           children: [
-            Icon(
+            const Icon(
               Icons.notifications_active_rounded,
-              color: AppColors.danger,
-              size: 28,
+              color: AppColors.error,
+              size: 26,
             ),
-            SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: Text(
                 'ALARM! MOTOR DIGESER!',
-                style: TextStyle(
-                  color: AppColors.danger,
-                  fontWeight: FontWeight.w900,
-                  fontSize: 16,
+                style: AppTypography.bodyMdStrong.copyWith(
+                  color: AppColors.error,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
@@ -461,17 +467,26 @@ class _TrackingPageState extends State<TrackingPage>
         content: Text(
           '${widget.vehicle.name} (${widget.vehicle.plate}) bergeser sejauh ${distM.toStringAsFixed(0)} meter dari titik parkir (melewati batas 40 meter) dan alarm GPS menyala!\n\n'
           'Lokasi terkini: $_currentAddress',
-          style: const TextStyle(fontSize: 13, height: 1.4),
+          style: AppTypography.bodySm.copyWith(
+            color: AppColors.ink,
+            height: 1.4,
+          ),
         ),
         actions: [
           TextButton(
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.ink,
+              shape: const StadiumBorder(),
+            ),
             onPressed: () => Navigator.pop(ctx),
             child: const Text('Tutup'),
           ),
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.danger,
-              foregroundColor: Colors.white,
+              backgroundColor: AppColors.error,
+              foregroundColor: AppColors.onPrimary,
+              elevation: 0,
+              shape: const StadiumBorder(),
             ),
             icon: const Icon(Icons.volume_off_rounded, size: 16),
             label: const Text('Matikan Alarm'),
@@ -492,19 +507,33 @@ class _TrackingPageState extends State<TrackingPage>
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Bersihkan Jejak Rute?'),
-        content: const Text(
+        backgroundColor: AppColors.canvas,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.xl),
+        ),
+        title: Text(
+          'Bersihkan Jejak Rute?',
+          style: AppTypography.displaySm,
+        ),
+        content: Text(
           'Garis rute perjalanan di peta akan dibersihkan. Total Odometer dan hitungan servis oli TIDAK ikut terhapus.',
+          style: AppTypography.bodySm.copyWith(color: AppColors.body),
         ),
         actions: [
           TextButton(
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.ink,
+              shape: const StadiumBorder(),
+            ),
             onPressed: () => Navigator.pop(ctx, false),
             child: const Text('Batal'),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primary,
-              foregroundColor: Colors.white,
+              foregroundColor: AppColors.onPrimary,
+              elevation: 0,
+              shape: const StadiumBorder(),
             ),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Bersihkan'),
@@ -545,21 +574,36 @@ class _TrackingPageState extends State<TrackingPage>
       context: context,
       builder: (ctx) {
         return AlertDialog(
-          title: const Text('Atur Batas Kecepatan'),
+          backgroundColor: AppColors.canvas,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.xl),
+          ),
+          title: Text(
+            'Atur Batas Kecepatan',
+            style: AppTypography.displaySm,
+          ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Buzzer akan berbunyi cepat saat kecepatan mencapai batas ini dan otomatis berhenti saat turun di bawahnya.',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                style: AppTypography.caption.copyWith(color: AppColors.body),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.md),
               Wrap(
-                spacing: 6,
-                runSpacing: 6,
+                spacing: AppSpacing.xs,
+                runSpacing: AppSpacing.xs,
                 children: [40, 60, 80, 100, 110].map((v) {
                   return ActionChip(
+                    backgroundColor: AppColors.canvasSoft,
+                    side: BorderSide.none,
+                    shape: const StadiumBorder(),
+                    labelStyle: AppTypography.caption.copyWith(
+                      color: AppColors.ink,
+                      fontWeight: FontWeight.w600,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                     label: Text('$v km/j'),
                     onPressed: () {
                       controller.text = '$v';
@@ -567,15 +611,40 @@ class _TrackingPageState extends State<TrackingPage>
                   );
                 }).toList(),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.md),
               TextField(
                 controller: controller,
                 keyboardType: TextInputType.number,
+                style: AppTypography.bodyMd.copyWith(
+                  color: AppColors.ink,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
                 decoration: InputDecoration(
                   labelText: 'Batas Kecepatan (10–250 km/jam)',
+                  labelStyle: AppTypography.bodySm.copyWith(
+                    color: AppColors.body,
+                  ),
                   suffixText: 'km/jam',
+                  suffixStyle: AppTypography.bodySm.copyWith(
+                    color: AppColors.body,
+                  ),
+                  filled: true,
+                  fillColor: AppColors.canvasSoft,
+                  contentPadding: const EdgeInsets.all(AppSpacing.lg),
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                    borderSide: BorderSide.none,
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                    borderSide: BorderSide.none,
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                    borderSide: const BorderSide(
+                      color: AppColors.primary,
+                      width: 1.5,
+                    ),
                   ),
                 ),
               ),
@@ -583,13 +652,19 @@ class _TrackingPageState extends State<TrackingPage>
           ),
           actions: [
             TextButton(
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.ink,
+                shape: const StadiumBorder(),
+              ),
               onPressed: () => Navigator.pop(ctx),
               child: const Text('Batal'),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
+                foregroundColor: AppColors.onPrimary,
+                elevation: 0,
+                shape: const StadiumBorder(),
               ),
               onPressed: () {
                 final val = double.tryParse(controller.text.trim());
@@ -673,51 +748,7 @@ class _TrackingPageState extends State<TrackingPage>
         buzzerOn;
 
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
-        title: Text(
-          'JEJAKKU • ${widget.vehicle.name}',
-          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.delete_sweep_rounded),
-            tooltip: 'Bersihkan Jejak Rute',
-            onPressed: _showClearRouteDialog,
-          ),
-          IconButton(
-            icon: _isLoading
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      color: Colors.white,
-                      strokeWidth: 2,
-                    ),
-                  )
-                : Icon(
-                    _followLive
-                        ? Icons.gps_fixed_rounded
-                        : Icons.gps_not_fixed_rounded,
-                  ),
-            tooltip: _followLive
-                ? 'Kamera Mengikuti Live GPS'
-                : 'Kunci Kamera ke Live GPS',
-            onPressed: () {
-              setState(() => _followLive = true);
-              if (_isMapReady) {
-                final zoom = _mapController.camera.zoom;
-                _mapController.move(
-                  latestPoint,
-                  zoom < 15.5 ? _defaultLiveZoom : zoom,
-                );
-              }
-              _fetchLiveTracking(showSpinner: true);
-            },
-          ),
-        ],
-      ),
+      backgroundColor: AppColors.canvas,
       body: Stack(
         children: [
           FlutterMap(
@@ -755,10 +786,10 @@ class _TrackingPageState extends State<TrackingPage>
                       point: LatLng(parkLat, parkLng),
                       radius: 40,
                       useRadiusInMeter: true,
-                      color: (moved40m ? AppColors.danger : AppColors.warning)
+                      color: (moved40m ? AppColors.error : AppColors.warning)
                           .withValues(alpha: 0.16),
                       borderColor: moved40m
-                          ? AppColors.danger
+                          ? AppColors.error
                           : AppColors.warning,
                       borderStrokeWidth: 2,
                     ),
@@ -767,13 +798,13 @@ class _TrackingPageState extends State<TrackingPage>
                     radius: 18,
                     color:
                         ((crashAlert || moved40m || buzzerOn)
-                                ? AppColors.danger
-                                : AppColors.primary)
+                                ? AppColors.error
+                                : _mapRouteColor)
                             .withValues(alpha: 0.18),
                     borderColor:
                         ((crashAlert || moved40m || buzzerOn)
-                                ? AppColors.danger
-                                : AppColors.primary)
+                                ? AppColors.error
+                                : _mapRouteColor)
                             .withValues(alpha: 0.45),
                     borderStrokeWidth: 1.5,
                   ),
@@ -785,7 +816,7 @@ class _TrackingPageState extends State<TrackingPage>
                     Polyline(
                       points: liveRoutePoints,
                       strokeWidth: 5,
-                      color: AppColors.primary,
+                      color: _mapRouteColor,
                     ),
                   ],
                 ),
@@ -800,14 +831,14 @@ class _TrackingPageState extends State<TrackingPage>
                       child: Container(
                         decoration: BoxDecoration(
                           color: moved40m
-                              ? AppColors.danger
+                              ? AppColors.error
                               : AppColors.warning,
                           shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 2),
+                          border: Border.all(color: AppColors.canvas, width: 2),
                         ),
                         child: const Icon(
                           Icons.lock_rounded,
-                          color: Colors.white,
+                          color: AppColors.onPrimary,
                           size: 18,
                         ),
                       ),
@@ -823,38 +854,40 @@ class _TrackingPageState extends State<TrackingPage>
                       children: [
                         Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
+                            horizontal: AppSpacing.sm,
+                            vertical: AppSpacing.xxs,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(8),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.18),
-                                blurRadius: 6,
-                              ),
-                            ],
+                            color: AppColors.canvas,
+                            borderRadius: BorderRadius.circular(AppRadius.md),
+                            boxShadow: AppShadows.level1,
                           ),
                           child: Text(
                             '${speedKmh.toStringAsFixed(1)} km/jam',
-                            style: const TextStyle(
+                            style: AppTypography.caption.copyWith(
                               fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.primary,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.ink,
+                              height: 1.2,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
                             ),
                           ),
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: AppSpacing.xxs),
                         Container(
                           width: 42,
                           height: 42,
                           decoration: BoxDecoration(
                             color: (crashAlert || buzzerOn)
-                                ? AppColors.danger
-                                : AppColors.primary,
+                                ? AppColors.error
+                                : _mapRouteColor,
                             shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white, width: 2.5),
+                            border: Border.all(
+                              color: AppColors.canvas,
+                              width: 2.5,
+                            ),
                           ),
                           child: Icon(
                             crashAlert
@@ -862,7 +895,7 @@ class _TrackingPageState extends State<TrackingPage>
                                 : (widget.vehicle.isMotor
                                       ? Icons.two_wheeler_rounded
                                       : Icons.directions_car_rounded),
-                            color: Colors.white,
+                            color: AppColors.onPrimary,
                             size: 22,
                           ),
                         ),
@@ -880,88 +913,167 @@ class _TrackingPageState extends State<TrackingPage>
           ),
 
           Positioned(
-            top: 10,
-            left: 12,
-            right: isWideScreen ? null : 12,
+            top: MediaQuery.paddingOf(context).top + AppSpacing.sm,
+            left: AppSpacing.md,
+            right: isWideScreen ? null : AppSpacing.md,
             width: isWideScreen ? 460 : null,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                // Baris Header Mengambang (Back, Nama Kendaraan, Hapus Rute, Recenter GPS)
+                Row(
+                  children: [
+                    _floatingCircleButton(
+                      icon: const Icon(
+                        Icons.arrow_back_rounded,
+                        size: 20,
+                      ),
+                      tooltip: 'Kembali',
+                      onPressed: () => Navigator.maybePop(context),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Container(
+                        constraints: const BoxConstraints(minHeight: 44),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
+                        ),
+                        alignment: Alignment.centerLeft,
+                        decoration: const ShapeDecoration(
+                          color: AppColors.canvasSoft,
+                          shape: StadiumBorder(),
+                          shadows: AppShadows.level3,
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                color: isOnline
+                                    ? AppColors.primaryBright
+                                    : AppColors.error,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: AppSpacing.xs),
+                            Expanded(
+                              child: Text(
+                                'JEJAKKU • ${widget.vehicle.name}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.bodySmStrong.copyWith(
+                                  color: AppColors.ink,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    _floatingCircleButton(
+                      icon: const Icon(
+                        Icons.delete_sweep_rounded,
+                        size: 20,
+                      ),
+                      tooltip: 'Bersihkan Jejak Rute',
+                      onPressed: _showClearRouteDialog,
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    _floatingCircleButton(
+                      icon: _isLoading
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                color: AppColors.ink,
+                                strokeWidth: 2,
+                              ),
+                            )
+                          : Icon(
+                              _followLive
+                                  ? Icons.gps_fixed_rounded
+                                  : Icons.gps_not_fixed_rounded,
+                              size: 20,
+                            ),
+                      tooltip: _followLive
+                          ? 'Kamera Mengikuti Live GPS'
+                          : 'Kunci Kamera ke Live GPS',
+                      onPressed: () {
+                        setState(() => _followLive = true);
+                        if (_isMapReady) {
+                          final zoom = _mapController.camera.zoom;
+                          _mapController.move(
+                            latestPoint,
+                            zoom < 15.5 ? _defaultLiveZoom : zoom,
+                          );
+                        }
+                        _fetchLiveTracking(showSpinner: true);
+                      },
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.sm),
                 if (ApiService.useLocalDatabase) ...[
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
+                      horizontal: AppSpacing.md,
+                      vertical: AppSpacing.sm,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.96),
-                      borderRadius: BorderRadius.circular(AppRadii.md),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.12),
-                          blurRadius: 10,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
+                      color: AppColors.canvas,
+                      borderRadius: BorderRadius.circular(AppRadius.xl),
+                      boxShadow: AppShadows.level2,
                     ),
                     child: Row(
                       children: [
-                        const Expanded(
+                        Expanded(
                           child: Text(
                             'MODE OFFLINE HP (Data Statis)',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w900,
+                            style: AppTypography.caption.copyWith(
+                              fontWeight: FontWeight.w700,
                               color: AppColors.warning,
                             ),
                           ),
                         ),
-                        SizedBox(
-                          height: 44,
-                          child: TextButton(
-                            style: TextButton.styleFrom(
-                              backgroundColor: AppColors.primary,
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                              ),
-                              minimumSize: const Size(44, 44),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(
-                                  AppRadii.md,
-                                ),
-                              ),
+                        const SizedBox(width: AppSpacing.sm),
+                        TextButton(
+                          style: TextButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            foregroundColor: AppColors.onPrimary,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.md,
                             ),
-                            onPressed: () {
-                              setState(() {
-                                ApiService.useLocalDatabase = false;
-                                _followLive = true;
-                              });
-                              _fetchLiveTracking(showSpinner: true);
-                            },
-                            child: const Text(
-                              'Hubungkan Live',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                              ),
+                            minimumSize: const Size(44, 44),
+                            shape: const StadiumBorder(),
+                            textStyle: AppTypography.caption.copyWith(
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
+                          onPressed: () {
+                            setState(() {
+                              ApiService.useLocalDatabase = false;
+                              _followLive = true;
+                            });
+                            _fetchLiveTracking(showSpinner: true);
+                          },
+                          child: const Text('Hubungkan Live'),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: AppSpacing.xs),
                 ],
                 if (!ApiService.useLocalDatabase && isOnline && !gpsFix) ...[
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 11,
-                      vertical: 7,
+                      horizontal: AppSpacing.md,
+                      vertical: AppSpacing.sm,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.warningLight.withValues(alpha: 0.96),
-                      borderRadius: BorderRadius.circular(AppRadii.md),
+                      color: AppColors.warningSoft,
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
                       border: Border.all(color: AppColors.warning),
                     ),
                     child: Row(
@@ -971,16 +1083,16 @@ class _TrackingPageState extends State<TrackingPage>
                           size: 16,
                           color: AppColors.warning,
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: AppSpacing.sm),
                         Expanded(
                           child: Text(
                             _route.isEmpty
                                 ? 'Modul GPS belum mengunci satelit ($sats SAT). Titik di peta masih posisi default. Arahkan antena GPS ke langit terbuka hingga LED GPS berkedip.'
                                 : 'Sinyal satelit GPS lemah ($sats SAT). Menampilkan titik terakhir hingga GPS kembali mengunci satelit.',
-                            style: const TextStyle(
-                              fontSize: 10.8,
+                            style: AppTypography.caption.copyWith(
+                              fontSize: 11,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xFF92400E),
+                              color: AppColors.warning,
                               height: 1.3,
                             ),
                           ),
@@ -988,126 +1100,145 @@ class _TrackingPageState extends State<TrackingPage>
                       ],
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: AppSpacing.xs),
                 ],
                 Row(
                   children: [
                     Expanded(
-                      child: ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.white.withValues(alpha: 0.96),
-                          foregroundColor: AppColors.primaryDark,
-                          minimumSize: const Size(44, 44),
-                          elevation: 1,
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(AppRadii.md),
+                      child: DecoratedBox(
+                        decoration: const ShapeDecoration(
+                          shape: StadiumBorder(),
+                          shadows: AppShadows.level3,
+                        ),
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: _isSatelliteMap
+                                ? AppColors.primary
+                                : AppColors.canvasSoft,
+                            foregroundColor: _isSatelliteMap
+                                ? AppColors.onPrimary
+                                : AppColors.ink,
+                            minimumSize: const Size(44, 44),
+                            elevation: 0,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.sm,
+                            ),
+                            shape: const StadiumBorder(),
+                            textStyle: AppTypography.caption.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
-                        ),
-                        icon: Icon(
-                          _isSatelliteMap
-                              ? Icons.map_outlined
-                              : Icons.satellite_outlined,
-                          size: 16,
-                        ),
-                        label: Text(
-                          _isSatelliteMap ? 'Peta Jalan' : 'Satelit',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w800,
+                          icon: Icon(
+                            _isSatelliteMap
+                                ? Icons.map_outlined
+                                : Icons.satellite_outlined,
+                            size: 16,
                           ),
+                          label: Text(
+                            _isSatelliteMap ? 'Peta Jalan' : 'Satelit',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          onPressed: () {
+                            setState(() => _isSatelliteMap = !_isSatelliteMap);
+                          },
                         ),
-                        onPressed: () {
-                          setState(() => _isSatelliteMap = !_isSatelliteMap);
-                        },
                       ),
                     ),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: AppSpacing.xs),
                     Expanded(
-                      child: ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.white.withValues(alpha: 0.96),
-                          foregroundColor: AppColors.primaryDark,
-                          minimumSize: const Size(44, 44),
-                          elevation: 1,
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(AppRadii.md),
-                          ),
+                      child: DecoratedBox(
+                        decoration: const ShapeDecoration(
+                          shape: StadiumBorder(),
+                          shadows: AppShadows.level3,
                         ),
-                        icon: const Icon(Icons.open_in_new_rounded, size: 15),
-                        label: const Text(
-                          'Google Maps',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        onPressed: () async {
-                          final ok = await GoogleMapsLauncher.openLocation(
-                            lat: latestPoint.latitude,
-                            lng: latestPoint.longitude,
-                            label:
-                                '${widget.vehicle.name} (${widget.vehicle.plate})',
-                            navigate: false,
-                          );
-                          if (!context.mounted || ok) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Gagal membuka aplikasi Google Maps.',
-                              ),
-                              backgroundColor: AppColors.danger,
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.canvasSoft,
+                            foregroundColor: AppColors.ink,
+                            minimumSize: const Size(44, 44),
+                            elevation: 0,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.sm,
                             ),
-                          );
-                        },
+                            shape: const StadiumBorder(),
+                            textStyle: AppTypography.caption.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          icon: const Icon(Icons.open_in_new_rounded, size: 15),
+                          label: const Text(
+                            'Google Maps',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          onPressed: () async {
+                            final ok = await GoogleMapsLauncher.openLocation(
+                              lat: latestPoint.latitude,
+                              lng: latestPoint.longitude,
+                              label:
+                                  '${widget.vehicle.name} (${widget.vehicle.plate})',
+                              navigate: false,
+                            );
+                            if (!context.mounted || ok) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Gagal membuka aplikasi Google Maps.',
+                                ),
+                                backgroundColor: AppColors.error,
+                              ),
+                            );
+                          },
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: AppSpacing.xs),
                     Expanded(
-                      child: ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.white.withValues(alpha: 0.96),
-                          foregroundColor: AppColors.primaryDark,
-                          minimumSize: const Size(44, 44),
-                          elevation: 1,
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(AppRadii.md),
-                          ),
+                      child: DecoratedBox(
+                        decoration: const ShapeDecoration(
+                          shape: StadiumBorder(),
+                          shadows: AppShadows.level3,
                         ),
-                        icon: const Icon(Icons.directions_rounded, size: 16),
-                        label: const Text(
-                          'Rute Motor',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        onPressed: () async {
-                          final ok = await GoogleMapsLauncher.openLocation(
-                            lat: latestPoint.latitude,
-                            lng: latestPoint.longitude,
-                            label:
-                                '${widget.vehicle.name} (${widget.vehicle.plate})',
-                            navigate: true,
-                          );
-                          if (!context.mounted || ok) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Gagal membuka rute navigasi Google Maps.',
-                              ),
-                              backgroundColor: AppColors.danger,
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.canvasSoft,
+                            foregroundColor: AppColors.ink,
+                            minimumSize: const Size(44, 44),
+                            elevation: 0,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.sm,
                             ),
-                          );
-                        },
+                            shape: const StadiumBorder(),
+                            textStyle: AppTypography.caption.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          icon: const Icon(Icons.directions_rounded, size: 16),
+                          label: const Text(
+                            'Rute Motor',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          onPressed: () async {
+                            final ok = await GoogleMapsLauncher.openLocation(
+                              lat: latestPoint.latitude,
+                              lng: latestPoint.longitude,
+                              label:
+                                  '${widget.vehicle.name} (${widget.vehicle.plate})',
+                              navigate: true,
+                            );
+                            if (!context.mounted || ok) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Gagal membuka rute navigasi Google Maps.',
+                                ),
+                                backgroundColor: AppColors.error,
+                              ),
+                            );
+                          },
+                        ),
                       ),
                     ),
                   ],
@@ -1117,26 +1248,24 @@ class _TrackingPageState extends State<TrackingPage>
           ),
 
           Positioned(
-            left: 12,
-            right: isWideScreen ? null : 12,
+            left: AppSpacing.md,
+            right: isWideScreen ? null : AppSpacing.md,
             width: isWideScreen ? 460 : null,
-            bottom: 14,
+            bottom: AppSpacing.md,
             child: Container(
-              padding: const EdgeInsets.fromLTRB(14, 6, 14, 14),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.xs,
+                AppSpacing.lg,
+                AppSpacing.lg,
+              ),
               decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(AppRadii.lg),
-                border: Border.all(
-                  color: hasAnyAlert ? AppColors.danger : Colors.transparent,
-                  width: 2,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.18),
-                    blurRadius: 14,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
+                color: AppColors.canvas,
+                borderRadius: BorderRadius.circular(AppRadius.xl),
+                border: hasAnyAlert
+                    ? Border.all(color: AppColors.error, width: 2)
+                    : null,
+                boxShadow: AppShadows.level2,
               ),
               child: ConstrainedBox(
                 constraints: BoxConstraints(
@@ -1166,8 +1295,10 @@ class _TrackingPageState extends State<TrackingPage>
                               width: 40,
                               height: 4,
                               decoration: BoxDecoration(
-                                color: const Color(0xFFCBD5E1),
-                                borderRadius: BorderRadius.circular(99),
+                                color: AppColors.surfacePressed,
+                                borderRadius: BorderRadius.circular(
+                                  AppRadius.pill,
+                                ),
                               ),
                             ),
                           ),
@@ -1196,17 +1327,21 @@ class _TrackingPageState extends State<TrackingPage>
                               if (hasAnyAlert)
                                 Container(
                                   width: double.infinity,
-                                  margin: const EdgeInsets.only(bottom: 10),
+                                  margin: const EdgeInsets.only(
+                                    bottom: AppSpacing.md,
+                                  ),
                                   padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 8,
+                                    horizontal: AppSpacing.md,
+                                    vertical: AppSpacing.sm,
                                   ),
                                   decoration: BoxDecoration(
                                     color: crashAlert
-                                        ? AppColors.danger
-                                        : const Color(0xFFFDECEC),
-                                    borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(color: AppColors.danger),
+                                        ? AppColors.error
+                                        : AppColors.errorSoft,
+                                    borderRadius: BorderRadius.circular(
+                                      AppRadius.lg,
+                                    ),
+                                    border: Border.all(color: AppColors.error),
                                   ),
                                   child: Column(
                                     crossAxisAlignment:
@@ -1217,33 +1352,45 @@ class _TrackingPageState extends State<TrackingPage>
                                               children: [
                                                 const Icon(
                                                   Icons.warning_amber_rounded,
-                                                  color: Colors.white,
+                                                  color: AppColors.onPrimary,
                                                   size: 22,
                                                 ),
-                                                const SizedBox(width: 8),
+                                                const SizedBox(
+                                                  width: AppSpacing.sm,
+                                                ),
                                                 Expanded(
                                                   child: Column(
                                                     crossAxisAlignment:
                                                         CrossAxisAlignment
                                                             .start,
                                                     children: [
-                                                      const Text(
+                                                      Text(
                                                         'DARURAT: KECELAKAAN TERDETEKSI!',
-                                                        style: TextStyle(
-                                                          color: Colors.white,
-                                                          fontSize: 12,
-                                                          fontWeight:
-                                                              FontWeight.w900,
-                                                        ),
+                                                        style: AppTypography
+                                                            .caption
+                                                            .copyWith(
+                                                              color: AppColors
+                                                                  .onPrimary,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w700,
+                                                            ),
                                                       ),
                                                       Text(
                                                         'G-Force: ${impactG.toStringAsFixed(2)} G • Sudut Miring: ${tiltDeg.toStringAsFixed(1)}°',
-                                                        style: const TextStyle(
-                                                          color: Colors.white,
-                                                          fontSize: 11,
-                                                          fontWeight:
-                                                              FontWeight.w600,
-                                                        ),
+                                                        style: AppTypography
+                                                            .caption
+                                                            .copyWith(
+                                                              color: AppColors
+                                                                  .onPrimary,
+                                                              fontSize: 11,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w500,
+                                                              fontFeatures: const [
+                                                                FontFeature.tabularFigures(),
+                                                              ],
+                                                            ),
                                                       ),
                                                     ],
                                                   ),
@@ -1262,45 +1409,38 @@ class _TrackingPageState extends State<TrackingPage>
                                                                           ? 'BUZZER AKTIF! Sudah 2.000 km, waktunya ganti oli!'
                                                                           : 'Pengingat: Sudah mencapai 2.000 km (Ganti Oli)')
                                                                     : 'TES BUZZER AKTIF: Tekan Matikan Buzzer untuk berhenti'))),
-                                              style: const TextStyle(
-                                                color: AppColors.danger,
-                                                fontSize: 12,
-                                                fontWeight: FontWeight.bold,
-                                              ),
+                                              style: AppTypography.caption
+                                                  .copyWith(
+                                                    color: AppColors.error,
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
                                               textAlign: TextAlign.center,
                                             ),
                                       if (buzzerOn ||
                                           crashAlert ||
                                           moved40m) ...[
-                                        const SizedBox(height: 8),
+                                        const SizedBox(height: AppSpacing.sm),
                                         ElevatedButton.icon(
                                           style: ElevatedButton.styleFrom(
                                             backgroundColor: crashAlert
-                                                ? Colors.white
-                                                : AppColors.danger,
+                                                ? AppColors.canvas
+                                                : AppColors.error,
                                             foregroundColor: crashAlert
-                                                ? AppColors.danger
-                                                : Colors.white,
+                                                ? AppColors.error
+                                                : AppColors.onPrimary,
                                             minimumSize: const Size(44, 44),
                                             elevation: 0,
-                                            shape: RoundedRectangleBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(
-                                                    AppRadii.sm,
-                                                  ),
-                                            ),
+                                            shape: const StadiumBorder(),
+                                            textStyle: AppTypography.caption
+                                                .copyWith(
+                                                  fontWeight: FontWeight.w700,
+                                                ),
                                           ),
                                           icon: const Icon(
                                             Icons.volume_off_rounded,
                                             size: 16,
                                           ),
-                                          label: const Text(
-                                            'Matikan Buzzer',
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.bold,
-                                            ),
-                                          ),
+                                          label: const Text('Matikan Buzzer'),
                                           onPressed: () => _sendAction(
                                             ApiService.turnOffBuzzer,
                                             'Perintah MATIKAN BUZZER dikirim ke perangkat',
@@ -1318,29 +1458,29 @@ class _TrackingPageState extends State<TrackingPage>
                                     child: _metricBox(
                                       'Kecepatan',
                                       '${speedKmh.toStringAsFixed(1)} km/j',
-                                      AppColors.textPrimary,
+                                      AppColors.ink,
                                     ),
                                   ),
-                                  const SizedBox(width: 8),
+                                  const SizedBox(width: AppSpacing.sm),
                                   Expanded(
                                     child: _metricBox(
                                       'Total Odo',
                                       '${odoKm.toStringAsFixed(1)} km',
-                                      AppColors.textPrimary,
+                                      AppColors.ink,
                                     ),
                                   ),
-                                  const SizedBox(width: 8),
+                                  const SizedBox(width: AppSpacing.sm),
                                   Expanded(
                                     child: _metricBox(
                                       'Trip / Sat',
                                       '${tripDistKm.toStringAsFixed(2)}km • $sats',
-                                      const Color.fromARGB(255, 0, 0, 0),
+                                      AppColors.ink,
                                     ),
                                   ),
                                 ],
                               ),
 
-                              const SizedBox(height: 8),
+                              const SizedBox(height: AppSpacing.sm),
 
                               // Baris Kontrol Cepat Utama: Parkir, Cari Motor
                               Row(
@@ -1350,44 +1490,38 @@ class _TrackingPageState extends State<TrackingPage>
                                       style: ElevatedButton.styleFrom(
                                         backgroundColor: parkingMode
                                             ? (theftAlert
-                                                  ? AppColors.danger
-                                                  : AppColors.warning)
-                                            : AppColors.primaryLight,
+                                                  ? AppColors.error
+                                                  : AppColors.primary)
+                                            : AppColors.canvasSoft,
                                         foregroundColor: parkingMode
-                                            ? Colors.white
-                                            : AppColors.primaryDark,
+                                            ? AppColors.onPrimary
+                                            : AppColors.ink,
                                         disabledBackgroundColor: parkingMode
                                             ? (theftAlert
-                                                  ? AppColors.danger
-                                                  : AppColors.warning)
-                                            : AppColors.primaryLight,
+                                                  ? AppColors.error
+                                                  : AppColors.primary)
+                                            : AppColors.canvasSoft,
                                         disabledForegroundColor: parkingMode
-                                            ? Colors.white
-                                            : AppColors.primaryDark,
+                                            ? AppColors.onPrimary
+                                            : AppColors.ink,
                                         minimumSize: const Size(44, 44),
                                         elevation: 0,
                                         padding: const EdgeInsets.symmetric(
-                                          vertical: 10,
-                                          horizontal: 6,
+                                          vertical: AppSpacing.md,
+                                          horizontal: AppSpacing.md,
                                         ),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            AppRadii.md,
-                                          ),
-                                        ),
+                                        shape: const StadiumBorder(),
+                                        textStyle: AppTypography.bodySmStrong
+                                            .copyWith(fontSize: 12),
                                       ),
                                       icon: Icon(
                                         parkingMode
                                             ? Icons.lock_rounded
                                             : Icons.lock_open_rounded,
-                                        size: 15,
+                                        size: 16,
                                       ),
                                       label: Text(
                                         parkingMode ? 'Terkunci' : 'Parkir',
-                                        style: const TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.bold,
-                                        ),
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                       onPressed: _isParkingBusy
@@ -1467,43 +1601,38 @@ class _TrackingPageState extends State<TrackingPage>
                                             },
                                     ),
                                   ),
-                                  const SizedBox(width: 8),
+                                  const SizedBox(width: AppSpacing.sm),
                                   Expanded(
                                     child: ElevatedButton.icon(
                                       style: ElevatedButton.styleFrom(
                                         backgroundColor: _isFindingBike
-                                            ? AppColors.warning
-                                            : AppColors.primaryLight,
+                                            ? AppColors.primary
+                                            : AppColors.canvasSoft,
                                         foregroundColor: _isFindingBike
-                                            ? Colors.white
-                                            : AppColors.primaryDark,
+                                            ? AppColors.onPrimary
+                                            : AppColors.ink,
                                         disabledBackgroundColor:
-                                            AppColors.warning,
-                                        disabledForegroundColor: Colors.white,
+                                            AppColors.primary,
+                                        disabledForegroundColor:
+                                            AppColors.onPrimary,
                                         minimumSize: const Size(44, 44),
                                         elevation: 0,
                                         padding: const EdgeInsets.symmetric(
-                                          vertical: 10,
-                                          horizontal: 6,
+                                          vertical: AppSpacing.md,
+                                          horizontal: AppSpacing.md,
                                         ),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            AppRadii.md,
-                                          ),
-                                        ),
+                                        shape: const StadiumBorder(),
+                                        textStyle: AppTypography.bodySmStrong
+                                            .copyWith(fontSize: 12),
                                       ),
                                       icon: const Icon(
                                         Icons.campaign_rounded,
-                                        size: 15,
+                                        size: 16,
                                       ),
                                       label: Text(
                                         _isFindingBike
                                             ? 'Bunyi...'
                                             : 'Cari Motor',
-                                        style: const TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.bold,
-                                        ),
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                       onPressed: _isFindingBike
@@ -1576,12 +1705,12 @@ class _TrackingPageState extends State<TrackingPage>
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,
                                         children: [
-                                          const SizedBox(height: 10),
+                                          const SizedBox(height: AppSpacing.md),
                                           const Divider(
                                             height: 1,
-                                            color: Color(0xFFE2E8F0),
+                                            color: AppColors.surfacePressed,
                                           ),
-                                          const SizedBox(height: 10),
+                                          const SizedBox(height: AppSpacing.md),
 
                                           // Baris Sensor MPU6050 (ketuk untuk mengatur sensitivitas guncangan)
                                           Material(
@@ -1589,7 +1718,7 @@ class _TrackingPageState extends State<TrackingPage>
                                             child: InkWell(
                                               borderRadius:
                                                   BorderRadius.circular(
-                                                    AppRadii.md,
+                                                    AppRadius.lg,
                                                   ),
                                               onTap: () {
                                                 final liveVehicle = widget
@@ -1628,30 +1757,36 @@ class _TrackingPageState extends State<TrackingPage>
                                                     ),
                                                 padding:
                                                     const EdgeInsets.symmetric(
-                                                      horizontal: 10,
-                                                      vertical: 8,
+                                                      horizontal: AppSpacing.md,
+                                                      vertical: AppSpacing.sm,
                                                     ),
                                                 decoration: BoxDecoration(
                                                   color: crashAlert
-                                                      ? AppColors.dangerLight
+                                                      ? AppColors.errorSoft
                                                       : (shakeAlert
                                                             ? AppColors
-                                                                  .warningLight
+                                                                  .warningSoft
                                                             : AppColors
-                                                                  .background),
+                                                                  .primaryLight
+                                                                  .withValues(
+                                                                    alpha: 0.45,
+                                                                  )),
                                                   borderRadius:
                                                       BorderRadius.circular(
-                                                        AppRadii.md,
+                                                        AppRadius.lg,
                                                       ),
                                                   border: Border.all(
                                                     color: crashAlert
-                                                        ? AppColors.danger
+                                                        ? AppColors.error
                                                         : (shakeAlert
                                                               ? AppColors
                                                                     .warning
-                                                              : const Color(
-                                                                  0xFFD2DCE2,
-                                                                )),
+                                                              : AppColors
+                                                                    .primary
+                                                                    .withValues(
+                                                                      alpha:
+                                                                          0.3,
+                                                                    )),
                                                   ),
                                                 ),
                                                 child: Row(
@@ -1664,56 +1799,63 @@ class _TrackingPageState extends State<TrackingPage>
                                                                 .sensors_rounded,
                                                       size: 16,
                                                       color: crashAlert
-                                                          ? AppColors.danger
+                                                          ? AppColors.error
                                                           : (mpuOk
                                                                 ? AppColors
                                                                       .primaryDark
                                                                 : AppColors
-                                                                      .textMuted),
+                                                                      .mute),
                                                     ),
-                                                    const SizedBox(width: 7),
+                                                    const SizedBox(
+                                                      width: AppSpacing.sm,
+                                                    ),
                                                     Expanded(
                                                       child: Text(
                                                         'Sensor • ${impactG.toStringAsFixed(2)} G • ${BackgroundAlertService.effectiveTiltDeg(tiltDeg).toStringAsFixed(1)}°',
-                                                        style: TextStyle(
-                                                          fontSize: 11.5,
-                                                          fontWeight:
-                                                              FontWeight.w700,
-                                                          color: crashAlert
-                                                              ? AppColors.danger
-                                                              : AppColors
-                                                                    .textPrimary,
-                                                          fontFeatures: const [
-                                                            FontFeature.tabularFigures(),
-                                                          ],
-                                                        ),
+                                                        style: AppTypography
+                                                            .caption
+                                                            .copyWith(
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w600,
+                                                              color: crashAlert
+                                                                  ? AppColors
+                                                                        .error
+                                                                  : AppColors
+                                                                        .ink,
+                                                              fontFeatures: const [
+                                                                FontFeature.tabularFigures(),
+                                                              ],
+                                                            ),
                                                         overflow: TextOverflow
                                                             .ellipsis,
                                                       ),
                                                     ),
-                                                    const SizedBox(width: 6),
+                                                    const SizedBox(
+                                                      width: AppSpacing.xs,
+                                                    ),
                                                     Container(
                                                       padding:
                                                           const EdgeInsets.symmetric(
-                                                            horizontal: 7,
+                                                            horizontal:
+                                                                AppSpacing.sm,
                                                             vertical: 3,
                                                           ),
                                                       decoration: BoxDecoration(
-                                                        color:
-                                                            (crashAlert
-                                                                    ? AppColors
-                                                                          .danger
-                                                                    : (shakeAlert
-                                                                          ? AppColors.warning
-                                                                          : (mpuOk
-                                                                                ? AppColors.success
-                                                                                : AppColors.textMuted)))
-                                                                .withValues(
-                                                                  alpha: 0.16,
-                                                                ),
+                                                        color: crashAlert
+                                                            ? AppColors
+                                                                  .errorSoft
+                                                            : (shakeAlert
+                                                                  ? AppColors
+                                                                        .warningSoft
+                                                                  : (mpuOk
+                                                                        ? AppColors
+                                                                              .successSoft
+                                                                        : AppColors
+                                                                              .surfacePressed)),
                                                         borderRadius:
                                                             BorderRadius.circular(
-                                                              AppRadii.sm,
+                                                              AppRadius.pill,
                                                             ),
                                                       ),
                                                       child: Text(
@@ -1724,22 +1866,29 @@ class _TrackingPageState extends State<TrackingPage>
                                                                   : (mpuOk
                                                                         ? 'Aktif'
                                                                         : 'Siaga')),
-                                                        style: TextStyle(
-                                                          fontSize: 10,
-                                                          fontWeight:
-                                                              FontWeight.w800,
-                                                          color: crashAlert
-                                                              ? AppColors.danger
-                                                              : (shakeAlert
-                                                                    ? AppColors
-                                                                          .warning
-                                                                    : (mpuOk
-                                                                          ? AppColors.success
-                                                                          : AppColors.textMuted)),
-                                                        ),
+                                                        style: AppTypography
+                                                            .caption
+                                                            .copyWith(
+                                                              fontSize: 10,
+                                                              height: 1.2,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w700,
+                                                              color: crashAlert
+                                                                  ? AppColors
+                                                                        .error
+                                                                  : (shakeAlert
+                                                                        ? AppColors
+                                                                              .warning
+                                                                        : (mpuOk
+                                                                              ? AppColors.success
+                                                                              : AppColors.body)),
+                                                            ),
                                                       ),
                                                     ),
-                                                    const SizedBox(width: 6),
+                                                    const SizedBox(
+                                                      width: AppSpacing.xs,
+                                                    ),
                                                     const Icon(
                                                       Icons.tune_rounded,
                                                       size: 16,
@@ -1752,39 +1901,55 @@ class _TrackingPageState extends State<TrackingPage>
                                             ),
                                           ),
 
-                                          const SizedBox(height: 10),
+                                          const SizedBox(height: AppSpacing.md),
 
                                           // Progress Servis Oli 2000 km
                                           Row(
                                             mainAxisAlignment:
                                                 MainAxisAlignment.spaceBetween,
                                             children: [
-                                              Text(
-                                                'Servis Oli: ${oilKm.toStringAsFixed(1)} / ${oilLimitKm.toStringAsFixed(0)} km',
-                                                style: const TextStyle(
-                                                  fontSize: 11,
-                                                  fontWeight: FontWeight.w700,
-                                                  color: AppColors.textPrimary,
+                                              Flexible(
+                                                child: Text(
+                                                  'Servis Oli: ${oilKm.toStringAsFixed(1)} / ${oilLimitKm.toStringAsFixed(0)} km',
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: AppTypography.caption
+                                                      .copyWith(
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                        color: AppColors.ink,
+                                                        fontFeatures: const [
+                                                          FontFeature.tabularFigures(),
+                                                        ],
+                                                      ),
                                                 ),
+                                              ),
+                                              const SizedBox(
+                                                width: AppSpacing.sm,
                                               ),
                                               Text(
                                                 remainKm > 0
                                                     ? 'Sisa ${remainKm.toStringAsFixed(1)} km'
                                                     : 'LEWAT ${remainKm.abs().toStringAsFixed(1)} km',
-                                                style: TextStyle(
-                                                  fontSize: 11,
-                                                  fontWeight: FontWeight.bold,
-                                                  color: remainKm <= 0
-                                                      ? AppColors.danger
-                                                      : AppColors.primary,
-                                                ),
+                                                style: AppTypography.caption
+                                                    .copyWith(
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      color: remainKm <= 0
+                                                          ? AppColors.error
+                                                          : AppColors.ink,
+                                                      fontFeatures: const [
+                                                        FontFeature.tabularFigures(),
+                                                      ],
+                                                    ),
                                               ),
                                             ],
                                           ),
-                                          const SizedBox(height: 5),
+                                          const SizedBox(height: AppSpacing.xs),
                                           ClipRRect(
                                             borderRadius: BorderRadius.circular(
-                                              99,
+                                              AppRadius.pill,
                                             ),
                                             child: LinearProgressIndicator(
                                               value: oilProgress,
@@ -1792,14 +1957,14 @@ class _TrackingPageState extends State<TrackingPage>
                                               backgroundColor:
                                                   AppColors.primaryLight,
                                               color: oilAlert
-                                                  ? AppColors.danger
+                                                  ? AppColors.error
                                                   : (oilProgress >= 0.8
                                                         ? AppColors.warning
                                                         : AppColors.primary),
                                             ),
                                           ),
 
-                                          const SizedBox(height: 10),
+                                          const SizedBox(height: AppSpacing.md),
 
                                           // Baris A: Batas Kecepatan & Matikan Buzzer
                                           Row(
@@ -1808,11 +1973,11 @@ class _TrackingPageState extends State<TrackingPage>
                                                 child: ElevatedButton.icon(
                                                   style: ElevatedButton.styleFrom(
                                                     backgroundColor: overspeed
-                                                        ? AppColors.danger
+                                                        ? AppColors.error
                                                         : AppColors
                                                               .primaryLight,
                                                     foregroundColor: overspeed
-                                                        ? Colors.white
+                                                        ? AppColors.onPrimary
                                                         : AppColors.primaryDark,
                                                     minimumSize: const Size(
                                                       44,
@@ -1821,15 +1986,19 @@ class _TrackingPageState extends State<TrackingPage>
                                                     elevation: 0,
                                                     padding:
                                                         const EdgeInsets.symmetric(
-                                                          vertical: 10,
-                                                          horizontal: 6,
+                                                          vertical:
+                                                              AppSpacing.sm,
+                                                          horizontal:
+                                                              AppSpacing.sm,
                                                         ),
-                                                    shape: RoundedRectangleBorder(
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                            AppRadii.md,
-                                                          ),
-                                                    ),
+                                                    shape:
+                                                        const StadiumBorder(),
+                                                    textStyle: AppTypography
+                                                        .caption
+                                                        .copyWith(
+                                                          fontWeight:
+                                                              FontWeight.w700,
+                                                        ),
                                                   ),
                                                   icon: const Icon(
                                                     Icons.speed_rounded,
@@ -1837,11 +2006,6 @@ class _TrackingPageState extends State<TrackingPage>
                                                   ),
                                                   label: Text(
                                                     'Batas ${speedLimitKmh.toStringAsFixed(0)} km/j',
-                                                    style: const TextStyle(
-                                                      fontSize: 11.5,
-                                                      fontWeight:
-                                                          FontWeight.bold,
-                                                    ),
                                                     overflow:
                                                         TextOverflow.ellipsis,
                                                   ),
@@ -1851,14 +2015,16 @@ class _TrackingPageState extends State<TrackingPage>
                                                       ),
                                                 ),
                                               ),
-                                              const SizedBox(width: 8),
+                                              const SizedBox(
+                                                width: AppSpacing.sm,
+                                              ),
                                               Expanded(
                                                 child: ElevatedButton.icon(
                                                   style: ElevatedButton.styleFrom(
                                                     backgroundColor:
-                                                        AppColors.danger,
+                                                        AppColors.error,
                                                     foregroundColor:
-                                                        Colors.white,
+                                                        AppColors.onPrimary,
                                                     minimumSize: const Size(
                                                       44,
                                                       44,
@@ -1866,15 +2032,19 @@ class _TrackingPageState extends State<TrackingPage>
                                                     elevation: 0,
                                                     padding:
                                                         const EdgeInsets.symmetric(
-                                                          vertical: 10,
-                                                          horizontal: 6,
+                                                          vertical:
+                                                              AppSpacing.sm,
+                                                          horizontal:
+                                                              AppSpacing.sm,
                                                         ),
-                                                    shape: RoundedRectangleBorder(
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                            AppRadii.md,
-                                                          ),
-                                                    ),
+                                                    shape:
+                                                        const StadiumBorder(),
+                                                    textStyle: AppTypography
+                                                        .caption
+                                                        .copyWith(
+                                                          fontWeight:
+                                                              FontWeight.w700,
+                                                        ),
                                                   ),
                                                   icon: const Icon(
                                                     Icons.volume_off_rounded,
@@ -1882,11 +2052,6 @@ class _TrackingPageState extends State<TrackingPage>
                                                   ),
                                                   label: const Text(
                                                     'Matikan Buzzer',
-                                                    style: TextStyle(
-                                                      fontSize: 11.5,
-                                                      fontWeight:
-                                                          FontWeight.bold,
-                                                    ),
                                                     overflow:
                                                         TextOverflow.ellipsis,
                                                   ),
@@ -1899,7 +2064,7 @@ class _TrackingPageState extends State<TrackingPage>
                                             ],
                                           ),
 
-                                          const SizedBox(height: 8),
+                                          const SizedBox(height: AppSpacing.sm),
 
                                           // Baris B: Reset Oli & Odo & Tes Buzzer
                                           Row(
@@ -1910,7 +2075,7 @@ class _TrackingPageState extends State<TrackingPage>
                                                     backgroundColor:
                                                         AppColors.primary,
                                                     foregroundColor:
-                                                        Colors.white,
+                                                        AppColors.onPrimary,
                                                     minimumSize: const Size(
                                                       44,
                                                       44,
@@ -1918,15 +2083,19 @@ class _TrackingPageState extends State<TrackingPage>
                                                     elevation: 0,
                                                     padding:
                                                         const EdgeInsets.symmetric(
-                                                          vertical: 10,
-                                                          horizontal: 6,
+                                                          vertical:
+                                                              AppSpacing.sm,
+                                                          horizontal:
+                                                              AppSpacing.sm,
                                                         ),
-                                                    shape: RoundedRectangleBorder(
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                            AppRadii.md,
-                                                          ),
-                                                    ),
+                                                    shape:
+                                                        const StadiumBorder(),
+                                                    textStyle: AppTypography
+                                                        .caption
+                                                        .copyWith(
+                                                          fontWeight:
+                                                              FontWeight.w700,
+                                                        ),
                                                   ),
                                                   icon: const Icon(
                                                     Icons.build_circle_outlined,
@@ -1934,11 +2103,6 @@ class _TrackingPageState extends State<TrackingPage>
                                                   ),
                                                   label: const Text(
                                                     'Reset Oli & Odo',
-                                                    style: TextStyle(
-                                                      fontSize: 11.5,
-                                                      fontWeight:
-                                                          FontWeight.bold,
-                                                    ),
                                                     overflow:
                                                         TextOverflow.ellipsis,
                                                   ),
@@ -1946,14 +2110,36 @@ class _TrackingPageState extends State<TrackingPage>
                                                     final ok = await showDialog<bool>(
                                                       context: context,
                                                       builder: (ctx) => AlertDialog(
-                                                        title: const Text(
-                                                          'Reset Oli & Odometer?',
+                                                        backgroundColor:
+                                                            AppColors.canvas,
+                                                        shape: RoundedRectangleBorder(
+                                                          borderRadius:
+                                                              BorderRadius.circular(
+                                                                AppRadius.xl,
+                                                              ),
                                                         ),
-                                                        content: const Text(
+                                                        title: Text(
+                                                          'Reset Oli & Odometer?',
+                                                          style: AppTypography
+                                                              .displaySm,
+                                                        ),
+                                                        content: Text(
                                                           'Penghitung servis oli (2.000 km) dan Total Odometer akan dikembalikan ke 0 km.',
+                                                          style: AppTypography
+                                                              .bodySm
+                                                              .copyWith(
+                                                                color: AppColors
+                                                                    .body,
+                                                              ),
                                                         ),
                                                         actions: [
                                                           TextButton(
+                                                            style: TextButton.styleFrom(
+                                                              foregroundColor:
+                                                                  AppColors.ink,
+                                                              shape:
+                                                                  const StadiumBorder(),
+                                                            ),
                                                             onPressed: () =>
                                                                 Navigator.pop(
                                                                   ctx,
@@ -1969,7 +2155,11 @@ class _TrackingPageState extends State<TrackingPage>
                                                                   AppColors
                                                                       .primary,
                                                               foregroundColor:
-                                                                  Colors.white,
+                                                                  AppColors
+                                                                      .onPrimary,
+                                                              elevation: 0,
+                                                              shape:
+                                                                  const StadiumBorder(),
                                                             ),
                                                             onPressed: () =>
                                                                 Navigator.pop(
@@ -1993,30 +2183,38 @@ class _TrackingPageState extends State<TrackingPage>
                                                   },
                                                 ),
                                               ),
-                                              const SizedBox(width: 8),
+                                              const SizedBox(
+                                                width: AppSpacing.sm,
+                                              ),
                                               Expanded(
                                                 child: OutlinedButton(
                                                   style: OutlinedButton.styleFrom(
+                                                    backgroundColor:
+                                                        AppColors.canvas,
                                                     foregroundColor:
-                                                        AppColors.primary,
+                                                        AppColors.primaryDark,
                                                     minimumSize: const Size(
                                                       44,
                                                       44,
                                                     ),
                                                     padding:
                                                         const EdgeInsets.symmetric(
-                                                          vertical: 10,
-                                                          horizontal: 6,
+                                                          vertical:
+                                                              AppSpacing.sm,
+                                                          horizontal:
+                                                              AppSpacing.sm,
                                                         ),
                                                     side: const BorderSide(
                                                       color: AppColors.primary,
                                                     ),
-                                                    shape: RoundedRectangleBorder(
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                            AppRadii.md,
-                                                          ),
-                                                    ),
+                                                    shape:
+                                                        const StadiumBorder(),
+                                                    textStyle: AppTypography
+                                                        .caption
+                                                        .copyWith(
+                                                          fontWeight:
+                                                              FontWeight.w700,
+                                                        ),
                                                   ),
                                                   onPressed: () => _sendAction(
                                                     ApiService.testBuzzer,
@@ -2024,11 +2222,6 @@ class _TrackingPageState extends State<TrackingPage>
                                                   ),
                                                   child: const Text(
                                                     'Tes Buzzer',
-                                                    style: TextStyle(
-                                                      fontSize: 11.5,
-                                                      fontWeight:
-                                                          FontWeight.w700,
-                                                    ),
                                                     overflow:
                                                         TextOverflow.ellipsis,
                                                   ),
@@ -2037,30 +2230,30 @@ class _TrackingPageState extends State<TrackingPage>
                                             ],
                                           ),
 
-                                          const SizedBox(height: 8),
+                                          const SizedBox(height: AppSpacing.sm),
 
                                           // Baris C: Simulasi Servis 2000 km
                                           SizedBox(
                                             width: double.infinity,
-                                            child: OutlinedButton(
-                                              style: OutlinedButton.styleFrom(
+                                            child: ElevatedButton(
+                                              style: ElevatedButton.styleFrom(
+                                                backgroundColor:
+                                                    AppColors.primaryLight,
                                                 foregroundColor:
-                                                    AppColors.primary,
-                                                minimumSize: const Size(44, 44),
+                                                    AppColors.primaryDark,
+                                                elevation: 0,
+                                                minimumSize: const Size(
+                                                  double.infinity,
+                                                  48,
+                                                ),
                                                 padding:
                                                     const EdgeInsets.symmetric(
-                                                      vertical: 10,
-                                                      horizontal: 8,
+                                                      vertical: AppSpacing.md,
+                                                      horizontal: AppSpacing.lg,
                                                     ),
-                                                side: const BorderSide(
-                                                  color: AppColors.primary,
-                                                ),
-                                                shape: RoundedRectangleBorder(
-                                                  borderRadius:
-                                                      BorderRadius.circular(
-                                                        AppRadii.md,
-                                                      ),
-                                                ),
+                                                shape: const StadiumBorder(),
+                                                textStyle:
+                                                    AppTypography.buttonMd,
                                               ),
                                               onPressed: () => _sendAction(
                                                 (id) =>
@@ -2072,31 +2265,30 @@ class _TrackingPageState extends State<TrackingPage>
                                               ),
                                               child: const Text(
                                                 'Simulasi Servis 2000 km',
-                                                style: TextStyle(
-                                                  fontSize: 11.5,
-                                                  fontWeight: FontWeight.w700,
-                                                ),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
                                               ),
                                             ),
                                           ),
 
-                                          const SizedBox(height: 8),
+                                          const SizedBox(height: AppSpacing.sm),
                                           Row(
                                             children: [
                                               const Icon(
                                                 Icons.place_outlined,
                                                 size: 14,
-                                                color: AppColors.textMuted,
+                                                color: AppColors.mute,
                                               ),
-                                              const SizedBox(width: 5),
+                                              const SizedBox(
+                                                width: AppSpacing.xs,
+                                              ),
                                               Expanded(
                                                 child: Text(
                                                   _currentAddress,
-                                                  style: const TextStyle(
-                                                    fontSize: 11,
-                                                    color:
-                                                        AppColors.textSecondary,
-                                                  ),
+                                                  style: AppTypography.caption
+                                                      .copyWith(
+                                                        color: AppColors.body,
+                                                      ),
                                                   maxLines: 1,
                                                   overflow:
                                                       TextOverflow.ellipsis,
@@ -2123,33 +2315,66 @@ class _TrackingPageState extends State<TrackingPage>
     );
   }
 
+  Widget _floatingCircleButton({
+    required Widget icon,
+    required String tooltip,
+    required VoidCallback onPressed,
+  }) {
+    return DecoratedBox(
+      decoration: const ShapeDecoration(
+        shape: CircleBorder(),
+        shadows: AppShadows.level3,
+      ),
+      child: IconButton(
+        style: IconButton.styleFrom(
+          backgroundColor: AppColors.canvasSoft,
+          foregroundColor: AppColors.ink,
+          minimumSize: const Size(44, 44),
+          fixedSize: const Size(44, 44),
+          padding: EdgeInsets.zero,
+          shape: const CircleBorder(),
+        ),
+        icon: icon,
+        tooltip: tooltip,
+        onPressed: onPressed,
+      ),
+    );
+  }
+
   Widget _metricBox(String label, String value, Color valColor) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: AppSpacing.sm,
+      ),
       decoration: BoxDecoration(
-        color: AppColors.background,
-        borderRadius: BorderRadius.circular(10),
+        color: AppColors.canvasSoft,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             label,
-            style: const TextStyle(
-              fontSize: 10,
-              color: AppColors.textMuted,
-              fontWeight: FontWeight.w600,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.caption.copyWith(
+              fontSize: 10.5,
+              height: 1.2,
+              color: AppColors.body,
+              fontWeight: FontWeight.w500,
             ),
           ),
           const SizedBox(height: 2),
           Text(
             value,
-            style: TextStyle(
+            style: AppTypography.bodySmStrong.copyWith(
               fontSize: 13,
-              fontWeight: FontWeight.w800,
               color: valColor,
+              fontWeight: FontWeight.w700,
               fontFeatures: const [FontFeature.tabularFigures()],
             ),
+            maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
         ],

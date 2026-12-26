@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../core/constants/app_colors.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_shadows.dart';
+import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_typography.dart';
+import '../../core/widgets/widgets.dart';
 import '../../services/api_service.dart';
 import '../home/home_screen.dart';
 import 'register_screen.dart';
@@ -61,7 +65,7 @@ class _LoginPageState extends State<LoginPage> {
 
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => const HomePage()),
+          MaterialPageRoute<void>(builder: (context) => const HomePage()),
         );
       }
     } catch (e) {
@@ -69,7 +73,7 @@ class _LoginPageState extends State<LoginPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(e.toString().replaceAll('Exception: ', '')),
-            backgroundColor: AppColors.danger,
+            backgroundColor: AppColors.error,
           ),
         );
       }
@@ -86,20 +90,26 @@ class _LoginPageState extends State<LoginPage> {
     );
     bool isLocal = ApiService.useLocalDatabase;
 
-    showDialog(
+    showDialog<void>(
       context: context,
       builder: (ctx) {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
+              backgroundColor: AppColors.canvas,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(AppRadius.xl),
               ),
-              title: const Row(
+              title: Row(
                 children: [
-                  Icon(Icons.storage_rounded, color: AppColors.primary),
-                  SizedBox(width: 8),
-                  Text('Sumber Database & API', style: TextStyle(fontSize: 18)),
+                  const Icon(Icons.storage_rounded, color: AppColors.ink),
+                  const SizedBox(width: AppSpacing.sm),
+                  Flexible(
+                    child: Text(
+                      'Sumber Database & API',
+                      style: AppTypography.displaySm,
+                    ),
+                  ),
                 ],
               ),
               content: SingleChildScrollView(
@@ -108,16 +118,14 @@ class _LoginPageState extends State<LoginPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Container(
-                      padding: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.all(AppSpacing.md),
                       decoration: BoxDecoration(
-                        color: isLocal
-                            ? AppColors.primary.withValues(alpha: 0.08)
-                            : Colors.grey.shade100,
-                        borderRadius: BorderRadius.circular(AppRadii.md),
+                        color: AppColors.canvasSoft,
+                        borderRadius: BorderRadius.circular(AppRadius.md),
                         border: Border.all(
                           color: isLocal
                               ? AppColors.primary
-                              : Colors.grey.shade300,
+                              : AppColors.surfacePressed,
                           width: 1.5,
                         ),
                       ),
@@ -127,13 +135,10 @@ class _LoginPageState extends State<LoginPage> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Expanded(
+                              Expanded(
                                 child: Text(
                                   'Mode Database HP (Offline)',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 13,
-                                  ),
+                                  style: AppTypography.bodySmStrong,
                                 ),
                               ),
                               Switch(
@@ -145,83 +150,72 @@ class _LoginPageState extends State<LoginPage> {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: AppSpacing.xxs),
                           Text(
                             isLocal
                                 ? 'Database tersimpan langsung di perangkat untuk pengujian mandiri tanpa server.'
                                 : 'Menggunakan server cloud untuk menerima data lokasi dan telemetri langsung dari perangkat GPS.',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              color: isLocal
-                                  ? AppColors.primaryDark
-                                  : AppColors.textSecondary,
+                            style: AppTypography.caption.copyWith(
+                              color: isLocal ? AppColors.ink : AppColors.body,
                             ),
                           ),
                         ],
                       ),
                     ),
-
                     if (!isLocal) ...[
-                      const SizedBox(height: 16),
-                      const Text(
+                      const SizedBox(height: AppSpacing.lg),
+                      Text(
                         'URL Backend Eksternal:',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary,
-                        ),
+                        style: AppTypography.bodySmStrong,
                       ),
-                      const SizedBox(height: 8),
-                      TextField(
+                      const SizedBox(height: AppSpacing.sm),
+                      UberTextField(
                         controller: urlController,
-                        decoration: InputDecoration(
-                          labelText: 'Base URL Backend',
-                          hintText: 'https://jejakku-9c4a04a28a76.herokuapp.com',
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(AppRadii.md),
-                          ),
-                        ),
+                        labelText: 'Base URL Backend',
+                        hintText: 'https://jejakku-9c4a04a28a76.herokuapp.com',
                       ),
-                      const SizedBox(height: 12),
-                      const Text(
+                      const SizedBox(height: AppSpacing.md),
+                      Text(
                         'Pilihan Cepat (Preset):',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textSecondary,
+                        style: AppTypography.caption.copyWith(
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: AppSpacing.xs),
                       _buildPresetTile(
                         title: 'Server Cloud (Rekomendasi)',
-                        subtitle: 'https://jejakku-9c4a04a28a76.herokuapp.com (Online 24/7)',
+                        subtitle:
+                            'https://jejakku-9c4a04a28a76.herokuapp.com (Online 24/7)',
                         url: 'https://jejakku-9c4a04a28a76.herokuapp.com',
                         onSelect: (val) {
                           setDialogState(() => urlController.text = val);
                         },
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: AppSpacing.xxs),
                       _buildPresetTile(
                         title: 'HP Fisik via USB (adb reverse)',
-                        subtitle: 'http://localhost:3000 (Pastikan adb reverse aktif)',
+                        subtitle:
+                            'http://localhost:3000 (Pastikan adb reverse aktif)',
                         url: 'http://localhost:3000',
                         onSelect: (val) {
                           setDialogState(() => urlController.text = val);
                         },
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: AppSpacing.xxs),
                       _buildPresetTile(
                         title: 'HP Fisik via Wi-Fi Laptop',
-                        subtitle: 'http://192.168.100.162:3000 (Satu jaringan Wi-Fi)',
+                        subtitle:
+                            'http://192.168.100.162:3000 (Satu jaringan Wi-Fi)',
                         url: 'http://192.168.100.162:3000',
                         onSelect: (val) {
                           setDialogState(() => urlController.text = val);
                         },
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: AppSpacing.xxs),
                       _buildPresetTile(
                         title: 'Android Emulator (AVD)',
-                        subtitle: 'http://10.0.2.2:3000 (Hanya untuk emulator PC)',
+                        subtitle:
+                            'http://10.0.2.2:3000 (Hanya untuk emulator PC)',
                         url: 'http://10.0.2.2:3000',
                         onSelect: (val) {
                           setDialogState(() => urlController.text = val);
@@ -236,11 +230,8 @@ class _LoginPageState extends State<LoginPage> {
                   onPressed: () => Navigator.pop(context),
                   child: const Text('Batal'),
                 ),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                  ),
+                UberButton.primary(
+                  label: 'Simpan',
                   onPressed: () {
                     final newUrl = urlController.text.trim();
                     setState(() {
@@ -261,7 +252,6 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                     );
                   },
-                  child: const Text('Simpan'),
                 ),
               ],
             );
@@ -279,12 +269,13 @@ class _LoginPageState extends State<LoginPage> {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.canvas,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadii.lg),
+          borderRadius: BorderRadius.circular(AppRadius.xl),
         ),
-        title: const Text(
+        title: Text(
           'Pemulihan Akses Akun',
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+          style: AppTypography.displaySm,
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -294,45 +285,41 @@ class _LoginPageState extends State<LoginPage> {
               ApiService.useLocalDatabase
                   ? 'Atur ulang password akun pada penyimpanan lokal perangkat ini:'
                   : 'Untuk akun demo server, gunakan kredensial bawaan atau isi ulang otomatis ke formulir masuk.',
-              style: const TextStyle(
-                fontSize: 13,
-                color: AppColors.textSecondary,
-                height: 1.4,
-              ),
+              style: AppTypography.bodySm,
             ),
             if (ApiService.useLocalDatabase) ...[
-              const SizedBox(height: 14),
-              TextField(
+              const SizedBox(height: AppSpacing.md),
+              UberTextField(
                 controller: resetUserCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Username',
-                  prefixIcon: Icon(Icons.person_outline_rounded),
+                labelText: 'Username',
+                prefixIcon: const Icon(
+                  Icons.person_outline_rounded,
+                  color: AppColors.body,
                 ),
               ),
-              const SizedBox(height: 10),
-              TextField(
+              const SizedBox(height: AppSpacing.sm),
+              UberTextField(
                 controller: newPassCtrl,
                 obscureText: true,
-                decoration: const InputDecoration(
-                  labelText: 'Password Baru (min. 6 karakter)',
-                  prefixIcon: Icon(Icons.lock_reset_rounded),
+                labelText: 'Password Baru (min. 6 karakter)',
+                prefixIcon: const Icon(
+                  Icons.lock_reset_rounded,
+                  color: AppColors.body,
                 ),
               ),
             ] else ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.md),
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(AppSpacing.md),
                 decoration: BoxDecoration(
-                  color: AppColors.primaryLight,
-                  borderRadius: BorderRadius.circular(AppRadii.md),
+                  color: AppColors.canvasSoft,
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
-                child: const Text(
+                child: Text(
                   'Akun bawaan: aryacahyo\nPassword bawaan: password123',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.primaryDark,
+                  style: AppTypography.bodySmStrong.copyWith(
+                    color: AppColors.ink,
                     height: 1.45,
                   ),
                 ),
@@ -345,14 +332,17 @@ class _LoginPageState extends State<LoginPage> {
             onPressed: () => Navigator.pop(ctx),
             child: const Text('Batal'),
           ),
-          ElevatedButton(
+          UberButton.primary(
+            label: ApiService.useLocalDatabase
+                ? 'Simpan Password'
+                : 'Isi Akun Demo',
             onPressed: () {
               if (ApiService.useLocalDatabase) {
                 if (newPassCtrl.text.length < 6) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
                       content: Text('Password baru minimal 6 karakter.'),
-                      backgroundColor: AppColors.danger,
+                      backgroundColor: AppColors.error,
                     ),
                   );
                   return;
@@ -370,7 +360,7 @@ class _LoginPageState extends State<LoginPage> {
                           : 'Username tidak ditemukan di database lokal.',
                     ),
                     backgroundColor:
-                        updated ? AppColors.primary : AppColors.danger,
+                        updated ? AppColors.primary : AppColors.error,
                   ),
                 );
                 if (updated) {
@@ -393,11 +383,6 @@ class _LoginPageState extends State<LoginPage> {
                 );
               }
             },
-            child: Text(
-              ApiService.useLocalDatabase
-                  ? 'Simpan Password'
-                  : 'Isi Akun Demo',
-            ),
           ),
         ],
       ),
@@ -412,29 +397,22 @@ class _LoginPageState extends State<LoginPage> {
   }) {
     return InkWell(
       onTap: () => onSelect(url),
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(AppRadius.md),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.sm,
+        ),
         decoration: BoxDecoration(
-          border: Border.all(color: Colors.grey.shade300),
-          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: AppColors.surfacePressed),
+          borderRadius: BorderRadius.circular(AppRadius.md),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              title,
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              subtitle,
-              style: const TextStyle(fontSize: 10, color: AppColors.textSecondary),
-            ),
+            Text(title, style: AppTypography.bodySmStrong),
+            const SizedBox(height: AppSpacing.xxs),
+            Text(subtitle, style: AppTypography.caption),
           ],
         ),
       ),
@@ -444,13 +422,13 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.canvas,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppColors.canvas,
         elevation: 0,
         actions: [
           IconButton(
-            icon: const Icon(Icons.settings_outlined, color: AppColors.primary),
+            icon: const Icon(Icons.settings_outlined, color: AppColors.ink),
             tooltip: 'Konfigurasi Server API',
             onPressed: _showServerConfigDialog,
           ),
@@ -459,194 +437,128 @@ class _LoginPageState extends State<LoginPage> {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxl),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 440),
               child: Column(
                 children: [
-                  const SizedBox(height: 10),
+                  const SizedBox(height: AppSpacing.sm),
                   Container(
-                    width: 112,
-                    height: 112,
+                    width: 96,
+                    height: 96,
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(AppRadii.xl),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.primary.withValues(alpha: 0.24),
-                          blurRadius: 20,
-                          offset: const Offset(0, 8),
-                        ),
-                      ],
+                      borderRadius: BorderRadius.circular(AppRadius.xl),
+                      boxShadow: AppShadows.level1,
                     ),
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(AppRadii.xl),
+                      borderRadius: BorderRadius.circular(AppRadius.xl),
                       child: Image.asset(
                         'assets/images/logo.png',
                         fit: BoxFit.cover,
                       ),
                     ),
                   ),
-                  const SizedBox(height: 22),
-                  const Text(
-                    'JEJAKKU',
-                    style: TextStyle(
-                      fontSize: 30,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  const Text(
+                  const SizedBox(height: AppSpacing.xl),
+                  Text('JEJAKKU', style: AppTypography.displayLg),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
                     'Pantau posisi dan keamanan kendaraan secara real-time',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: AppColors.textSecondary,
-                    ),
+                    style: AppTypography.bodySm,
                   ),
-                  const SizedBox(height: 26),
-                  Container(
+                  const SizedBox(height: AppSpacing.xxl),
+                  UberCard.softTinted(
                     width: double.infinity,
-                    padding: const EdgeInsets.all(22),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(AppRadii.lg),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.04),
-                          blurRadius: 18,
-                          offset: const Offset(0, 8),
-                        ),
-                      ],
-                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Selamat Datang',
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        const Text(
+                        Text('Selamat Datang', style: AppTypography.displaySm),
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
                           'Masuk untuk memantau armada Anda',
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            color: AppColors.textSecondary,
-                          ),
+                          style: AppTypography.bodySm,
                         ),
-                        const SizedBox(height: 20),
-                        const Text(
+                        const SizedBox(height: AppSpacing.xl),
+                        Text(
                           'Username',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary,
+                          style: AppTypography.bodySmStrong.copyWith(
+                            color: AppColors.ink,
                           ),
                         ),
-                        const SizedBox(height: 7),
-                        TextField(
+                        const SizedBox(height: AppSpacing.sm),
+                        UberTextField(
                           controller: usernameController,
-                          decoration: const InputDecoration(
-                            hintText: 'Masukkan username',
-                            prefixIcon: Icon(
-                              Icons.person_outline_rounded,
-                              color: AppColors.textMuted,
-                            ),
+                          hintText: 'Masukkan username',
+                          onSoftSurface: true,
+                          prefixIcon: const Icon(
+                            Icons.person_outline_rounded,
+                            color: AppColors.body,
                           ),
                         ),
-                        const SizedBox(height: 16),
-                        const Text(
+                        const SizedBox(height: AppSpacing.lg),
+                        Text(
                           'Password',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary,
+                          style: AppTypography.bodySmStrong.copyWith(
+                            color: AppColors.ink,
                           ),
                         ),
-                        const SizedBox(height: 7),
-                        TextField(
+                        const SizedBox(height: AppSpacing.sm),
+                        UberTextField(
                           controller: passwordController,
+                          hintText: 'Masukkan password',
                           obscureText: !showPassword,
-                          decoration: InputDecoration(
-                            hintText: 'Masukkan password',
-                            prefixIcon: const Icon(
-                              Icons.lock_outline_rounded,
-                              color: AppColors.textMuted,
-                            ),
-                            suffixIcon: IconButton(
-                              onPressed: () {
-                                setState(() {
-                                  showPassword = !showPassword;
-                                });
-                              },
-                              tooltip: showPassword
-                                  ? 'Sembunyikan password'
-                                  : 'Tampilkan password',
-                              icon: Icon(
-                                showPassword
-                                    ? Icons.visibility_outlined
-                                    : Icons.visibility_off_outlined,
-                                color: AppColors.textMuted,
-                              ),
+                          onSoftSurface: true,
+                          prefixIcon: const Icon(
+                            Icons.lock_outline_rounded,
+                            color: AppColors.body,
+                          ),
+                          suffixIcon: IconButton(
+                            onPressed: () {
+                              setState(() {
+                                showPassword = !showPassword;
+                              });
+                            },
+                            tooltip: showPassword
+                                ? 'Sembunyikan password'
+                                : 'Tampilkan password',
+                            icon: Icon(
+                              showPassword
+                                  ? Icons.visibility_outlined
+                                  : Icons.visibility_off_outlined,
+                              color: AppColors.body,
                             ),
                           ),
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: AppSpacing.sm),
                         Align(
                           alignment: Alignment.centerRight,
                           child: TextButton(
                             onPressed: _showPasswordHelpDialog,
-                            child: const Text(
+                            child: Text(
                               'Lupa password?',
-                              style: TextStyle(
-                                color: AppColors.primaryDark,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
+                              style: AppTypography.bodySmStrong.copyWith(
+                                color: AppColors.ink,
                               ),
                             ),
                           ),
                         ),
-                        const SizedBox(height: 8),
-                        SizedBox(
-                          width: double.infinity,
-                          height: 50,
-                          child: ElevatedButton(
-                            onPressed: isLoading ? null : _handleLogin,
-                            child: isLoading
-                                ? const SizedBox(
-                                    width: 22,
-                                    height: 22,
-                                    child: CircularProgressIndicator(
-                                      color: Colors.white,
-                                      strokeWidth: 2.5,
-                                    ),
-                                  )
-                                : const Text(
-                                    'Masuk ke Aplikasi',
-                                    style: TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                          ),
+                        const SizedBox(height: AppSpacing.sm),
+                        UberButton.primary(
+                          label: 'Masuk ke Aplikasi',
+                          expanded: true,
+                          isLoading: isLoading,
+                          onPressed: _handleLogin,
                         ),
-                        const SizedBox(height: 18),
+                        const SizedBox(height: AppSpacing.lg),
                         Center(
                           child: Wrap(
                             alignment: WrapAlignment.center,
                             crossAxisAlignment: WrapCrossAlignment.center,
-                            spacing: 4,
+                            spacing: AppSpacing.xxs,
                             children: [
-                              const Text(
+                              Text(
                                 'Belum punya akun?',
-                                style: TextStyle(
-                                  color: AppColors.textSecondary,
-                                  fontSize: 12.5,
-                                ),
+                                style: AppTypography.bodySm,
                               ),
                               TextButton(
                                 onPressed: () async {
@@ -664,12 +576,10 @@ class _LoginPageState extends State<LoginPage> {
                                     passwordController.clear();
                                   }
                                 },
-                                child: const Text(
+                                child: Text(
                                   'Daftar Akun',
-                                  style: TextStyle(
-                                    color: AppColors.primaryDark,
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.bold,
+                                  style: AppTypography.bodySmStrong.copyWith(
+                                    color: AppColors.ink,
                                   ),
                                 ),
                               ),
@@ -679,12 +589,14 @@ class _LoginPageState extends State<LoginPage> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 24),
-                  const Text(
+                  const SizedBox(height: AppSpacing.xxl),
+                  Text(
                     'JEJAKKU • Pelacakan & Keamanan Kendaraan',
-                    style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+                    style: AppTypography.caption.copyWith(
+                      color: AppColors.mute,
+                    ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: AppSpacing.xl),
                 ],
               ),
             ),

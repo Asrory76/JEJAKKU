@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../core/constants/app_colors.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_shadows.dart';
+import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_typography.dart';
+import '../../core/widgets/widgets.dart';
 import '../../services/api_service.dart';
 
 class RegisterPage extends StatefulWidget {
@@ -92,7 +96,7 @@ class _RegisterPageState extends State<RegisterPage> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: isError ? AppColors.danger : AppColors.success,
+        backgroundColor: isError ? AppColors.error : AppColors.success,
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -101,14 +105,14 @@ class _RegisterPageState extends State<RegisterPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.canvas,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppColors.canvas,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(
             Icons.arrow_back_ios_new_rounded,
-            color: AppColors.primary,
+            color: AppColors.ink,
           ),
           onPressed: () => Navigator.pop(context),
           tooltip: 'Kembali ke Login',
@@ -117,68 +121,40 @@ class _RegisterPageState extends State<RegisterPage> {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxl),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 440),
               child: Form(
                 key: _formKey,
                 child: Column(
                   children: [
-                    const SizedBox(height: 10),
+                    const SizedBox(height: AppSpacing.sm),
                     Container(
                       width: 88,
                       height: 88,
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(AppRadii.lg),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.primary.withValues(alpha: 0.24),
-                            blurRadius: 18,
-                            offset: const Offset(0, 6),
-                          ),
-                        ],
+                        borderRadius: BorderRadius.circular(AppRadius.xl),
+                        boxShadow: AppShadows.level1,
                       ),
                       child: ClipRRect(
-                        borderRadius: BorderRadius.circular(AppRadii.lg),
+                        borderRadius: BorderRadius.circular(AppRadius.xl),
                         child: Image.asset(
                           'assets/images/logo.png',
                           fit: BoxFit.cover,
                         ),
                       ),
                     ),
-                    const SizedBox(height: 18),
-                    const Text(
-                      'Buat Akun Baru',
-                      style: TextStyle(
-                        fontSize: 26,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    const Text(
+                    const SizedBox(height: AppSpacing.lg),
+                    Text('Buat Akun Baru', style: AppTypography.displayMd),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
                       'Daftarkan akun untuk mulai memantau armada kendaraan',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: AppColors.textSecondary,
-                      ),
+                      style: AppTypography.bodySm,
                     ),
-                    const SizedBox(height: 24),
-                    Container(
+                    const SizedBox(height: AppSpacing.xxl),
+                    UberCard.softTinted(
                       width: double.infinity,
-                      padding: const EdgeInsets.all(22),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(AppRadii.lg),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.04),
-                            blurRadius: 18,
-                            offset: const Offset(0, 8),
-                          ),
-                        ],
-                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -188,14 +164,14 @@ class _RegisterPageState extends State<RegisterPage> {
                             hintText: 'Masukkan nama lengkap Anda',
                             icon: Icons.badge_outlined,
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: AppSpacing.lg),
                           _buildFieldLabel('Username'),
                           _buildTextField(
                             controller: usernameController,
                             hintText: 'Pilih username unik',
                             icon: Icons.person_outline_rounded,
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: AppSpacing.lg),
                           _buildFieldLabel('Alamat Email'),
                           _buildTextField(
                             controller: emailController,
@@ -203,7 +179,7 @@ class _RegisterPageState extends State<RegisterPage> {
                             icon: Icons.email_outlined,
                             keyboardType: TextInputType.emailAddress,
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: AppSpacing.lg),
                           _buildFieldLabel('Password'),
                           _buildPasswordField(
                             controller: passwordController,
@@ -215,7 +191,7 @@ class _RegisterPageState extends State<RegisterPage> {
                               });
                             },
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: AppSpacing.lg),
                           _buildFieldLabel('Konfirmasi Password'),
                           _buildPasswordField(
                             controller: confirmPasswordController,
@@ -227,62 +203,40 @@ class _RegisterPageState extends State<RegisterPage> {
                               });
                             },
                           ),
-                          const SizedBox(height: 24),
-                          SizedBox(
-                            width: double.infinity,
-                            height: 50,
-                            child: ElevatedButton(
-                              onPressed: isLoading ? null : _handleRegister,
-                              child: isLoading
-                                  ? const SizedBox(
-                                      width: 22,
-                                      height: 22,
-                                      child: CircularProgressIndicator(
-                                        color: Colors.white,
-                                        strokeWidth: 2.5,
-                                      ),
-                                    )
-                                  : const Text(
-                                      'Daftar Sekarang',
-                                      style: TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                            ),
+                          const SizedBox(height: AppSpacing.xxl),
+                          UberButton.primary(
+                            label: 'Daftar Sekarang',
+                            expanded: true,
+                            isLoading: isLoading,
+                            onPressed: _handleRegister,
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: AppSpacing.lg),
                     Center(
                       child: Wrap(
                         alignment: WrapAlignment.center,
                         crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: 4,
+                        spacing: AppSpacing.xxs,
                         children: [
-                          const Text(
+                          Text(
                             'Sudah punya akun?',
-                            style: TextStyle(
-                              color: AppColors.textSecondary,
-                              fontSize: 13,
-                            ),
+                            style: AppTypography.bodySm,
                           ),
                           TextButton(
                             onPressed: () => Navigator.pop(context),
-                            child: const Text(
+                            child: Text(
                               'Masuk di sini',
-                              style: TextStyle(
-                                color: AppColors.primaryDark,
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
+                              style: AppTypography.bodySmStrong.copyWith(
+                                color: AppColors.ink,
                               ),
                             ),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: AppSpacing.xxl),
                   ],
                 ),
               ),
@@ -295,14 +249,10 @@ class _RegisterPageState extends State<RegisterPage> {
 
   Widget _buildFieldLabel(String label) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 7),
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
       child: Text(
         label,
-        style: const TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.w600,
-          color: Color(0xFF2C3E50),
-        ),
+        style: AppTypography.bodySmStrong.copyWith(color: AppColors.ink),
       ),
     );
   }
@@ -313,21 +263,12 @@ class _RegisterPageState extends State<RegisterPage> {
     required IconData icon,
     TextInputType keyboardType = TextInputType.text,
   }) {
-    return TextField(
+    return UberTextField(
       controller: controller,
+      hintText: hintText,
       keyboardType: keyboardType,
-      decoration: InputDecoration(
-        hintText: hintText,
-        hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 13),
-        prefixIcon: Icon(icon, color: AppColors.textMuted),
-        filled: true,
-        fillColor: const Color(0xFFF4F7F8),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(13),
-          borderSide: BorderSide.none,
-        ),
-        contentPadding: const EdgeInsets.symmetric(vertical: 16),
-      ),
+      onSoftSurface: true,
+      prefixIcon: Icon(icon, color: AppColors.body),
     );
   }
 
@@ -337,32 +278,23 @@ class _RegisterPageState extends State<RegisterPage> {
     required bool showText,
     required VoidCallback onToggle,
   }) {
-    return TextField(
+    return UberTextField(
       controller: controller,
+      hintText: hintText,
       obscureText: !showText,
-      decoration: InputDecoration(
-        hintText: hintText,
-        hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 13),
-        prefixIcon: const Icon(
-          Icons.lock_outline_rounded,
-          color: AppColors.textMuted,
+      onSoftSurface: true,
+      prefixIcon: const Icon(
+        Icons.lock_outline_rounded,
+        color: AppColors.body,
+      ),
+      suffixIcon: IconButton(
+        onPressed: onToggle,
+        icon: Icon(
+          showText
+              ? Icons.visibility_outlined
+              : Icons.visibility_off_outlined,
+          color: AppColors.body,
         ),
-        suffixIcon: IconButton(
-          onPressed: onToggle,
-          icon: Icon(
-            showText
-                ? Icons.visibility_outlined
-                : Icons.visibility_off_outlined,
-            color: AppColors.textMuted,
-          ),
-        ),
-        filled: true,
-        fillColor: const Color(0xFFF4F7F8),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(13),
-          borderSide: BorderSide.none,
-        ),
-        contentPadding: const EdgeInsets.symmetric(vertical: 16),
       ),
     );
   }
