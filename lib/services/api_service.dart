@@ -14,9 +14,9 @@ class ApiService {
   // Timeout standar untuk request API jika terhubung ke server eksternal
   static const Duration requestTimeout = Duration(seconds: 7);
 
-  // Base URL otomatis mengarah ke backend cloud Heroku JEJAKKU
+  // Base URL otomatis mengarah ke backend cloud JEJAKKU
   static String get defaultBaseUrl {
-    return 'https://jejakku-9c4a04a28a76.herokuapp.com';
+    return 'https://api.tenpoles.biz.id';
   }
 
   static String baseUrl = defaultBaseUrl;

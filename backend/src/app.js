@@ -2,7 +2,6 @@ const express = require('express');
 const cors = require('cors');
 const morgan = require('morgan');
 const dotenv = require('dotenv');
-const path = require('path');
 const os = require('os');
 const store = require('./config/store');
 const requestLogger = require('./middleware/logger');
@@ -13,6 +12,7 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.set('etag', false);
+app.set('trust proxy', 1);
 
 app.use(cors({
   origin: '*',
@@ -44,16 +44,15 @@ app.use(async (req, res, next) => {
   }
 });
 
-// Serve JEJAKKU Mobile & Desktop Web App + Logo
-const publicDir = path.join(__dirname, '../public');
-app.use('/demo', express.static(publicDir));
-
 const authRoutes = require('./routes/auth');
 const vehicleRoutes = require('./routes/vehicles');
 const positionRoutes = require('./routes/positions');
 
 app.get('/', (req, res) => {
-  res.redirect('/demo/');
+  res.json({
+    status: 'ok',
+    service: 'jejakku-api'
+  });
 });
 
 app.get('/api/health', (req, res) => {
@@ -104,9 +103,9 @@ if (require.main === module) {
       const lanIps = getLanIps();
       console.log('====================================================');
       console.log(` JEJAKKU Backend running on port ${PORT} (${store.mode})`);
-      console.log(` Laptop URL : http://localhost:${PORT}/demo/`);
+      console.log(` Health URL : http://localhost:${PORT}/api/health`);
       lanIps.forEach((ip) => {
-        console.log(` WiFi/HP URL: http://${ip}:${PORT}/demo/`);
+        console.log(` WiFi/HP API: http://${ip}:${PORT}/api/health`);
         console.log(` ESP32 POST : http://${ip}:${PORT}/api/positions`);
       });
       console.log('====================================================');

@@ -59,7 +59,7 @@ class AlertMonitorService : Service() {
         const val OIL_NOTIF_ID = 2004
         const val SHAKE_NOTIF_BASE_ID = 2100
 
-        const val DEFAULT_BASE_URL = "https://jejakku-9c4a04a28a76.herokuapp.com"
+        const val DEFAULT_BASE_URL = "https://api.tenpoles.biz.id"
         const val PREFS_NAME = "jejakku_alert_monitor_prefs"
         const val KEY_BASE_URL = "base_url"
         const val KEY_AUTH_TOKEN = "auth_token"
@@ -473,7 +473,12 @@ class AlertMonitorService : Service() {
         val rawBase = (prefs.getString(KEY_BASE_URL, DEFAULT_BASE_URL) ?: DEFAULT_BASE_URL)
             .trim()
             .trimEnd('/')
-        if (rawBase.isEmpty() || rawBase.contains("jejakku-demo.vercel.app", ignoreCase = true)) {
+        if (
+            rawBase.isEmpty() ||
+            rawBase.contains("jejakku-demo.vercel.app", ignoreCase = true) ||
+            rawBase.contains("jejakku-9c4a04a28a76.herokuapp.com", ignoreCase = true) ||
+            rawBase.contains("www.tenpoles.biz.id", ignoreCase = true)
+        ) {
             prefs.edit().putString(KEY_BASE_URL, DEFAULT_BASE_URL).apply()
             return DEFAULT_BASE_URL
         }
